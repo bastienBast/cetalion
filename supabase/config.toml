@@ -1,0 +1,26 @@
+project_id = "cetalion"
+
+[api]
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+site_url = "http://localhost:5173"
+# Seul un administrateur crée des comptes.
+enable_signup = false
+minimum_password_length = 10
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false
+
+# La fonction vérifie elle-même la session et le rôle de l'appelant.
+[functions.manage-accounts]
+verify_jwt = false
