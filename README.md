@@ -1,0 +1,90 @@
+# Cetalion
+
+Application partagée entre les étudiants et les formateurs. Cette première version gère les comptes et les notes. Les bulletins et le planning viendront ensuite.
+
+| Rôle | Ce qu'il peut faire |
+| --- | --- |
+| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes |
+| Formateur | Créer des évaluations, saisir et publier les notes de ses matières |
+| Étudiant | Voir ses notes publiées et ses moyennes |
+
+Ces droits sont contrôlés par la base de données elle-même, pas seulement par l'affichage.
+
+> **Ce dépôt est public.** N'y mets jamais de vrai nom, de vraie note, de mot de passe ni de clé secrète. Les fichiers Excel et CSV sont ignorés par Git pour éviter un envoi par erreur.
+
+## Lancer l'application depuis VS Code
+
+### La première fois
+
+1. Installe [Node.js](https://nodejs.org/fr/download), version 22 ou plus récente, puis redémarre VS Code.
+2. Récupère le projet. Au choix :
+   - avec Git : dans VS Code, `Ctrl+Maj+P` (`Cmd+Maj+P` sur Mac), puis **Git: Clone**, et colle `https://github.com/bastienBast/cetalion.git` ;
+   - sans Git : sur GitHub, bouton vert **Code**, puis **Download ZIP**. Décompresse le fichier.
+3. Dans VS Code, **Fichier > Ouvrir le dossier**, et choisis le dossier du projet (celui qui contient `package.json`).
+4. Ouvre un terminal avec **Terminal > Nouveau terminal**, puis tape :
+
+   ```
+   npm install
+   ```
+
+### Chaque fois
+
+```
+npm run dev
+```
+
+L'application s'ouvre dans ton navigateur, à l'adresse <http://localhost:5173>. Pour l'arrêter, fais `Ctrl+C` dans le terminal.
+
+Elle utilise la base de test en ligne, qui ne contient que des personnes fictives. Il faut donc une connexion internet. Les identifiants de test ne sont pas dans ce dépôt.
+
+### En cas de problème
+
+| Message | Solution |
+| --- | --- |
+| `npm` n'est pas reconnu | Node.js n'est pas installé, ou VS Code n'a pas été redémarré depuis. |
+| « l'exécution de scripts est désactivée sur ce système » (Windows) | Dans le terminal, clique sur la flèche à côté du **+** et choisis **Command Prompt**. |
+| `Could not read package.json` | Le dossier ouvert n'est pas le bon : ouvre celui qui contient `package.json`. |
+| « La connexion a échoué » | Vérifie ta connexion. La base gratuite se met aussi en pause après une semaine sans activité : relance-la depuis [Supabase](https://supabase.com/dashboard). |
+
+## Vérifier le code
+
+```
+npm run lint
+npm test
+npm run build
+```
+
+Les tests des droits d'accès et les parcours dans un navigateur demandent [Docker](https://www.docker.com/products/docker-desktop/), car ils utilisent une base locale :
+
+```
+npx supabase start
+npm run test:db
+```
+
+Copie ensuite l'adresse et la clé publiable affichées dans un fichier `.env.local`, puis lance les parcours :
+
+```
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_PUBLISHABLE_KEY=...
+```
+
+```
+npx playwright install chromium
+npm run test:e2e
+```
+
+Tous les comptes fictifs de la base locale ont le mot de passe `cetalion-local`. GitHub lance toutes ces vérifications à chaque pull request.
+
+## Mettre en ligne sur Cloudflare
+
+Cette étape viendra avec la mise en service. Dans Cloudflare, relie ce dépôt à un projet **Workers**, avec la commande de construction `npm run build` et la commande de déploiement `npx wrangler deploy`. Les variables de construction `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` choisissent la base ; sans elles, le site utilise la base de test.
+
+## Où se trouve quoi
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/admin`, `src/grades`, `src/student`, `src/auth` | Les écrans de chaque rôle et la connexion |
+| `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
+| `supabase/migrations` | Les tables et les droits d'accès |
+| `supabase/functions/manage-accounts` | La création des comptes et les mots de passe provisoires |
+| `supabase/seed.sql` | Les données fictives |

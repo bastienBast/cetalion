@@ -1,6 +1,6 @@
 -- Données fictives pour le développement et les tests. Aucun vrai nom.
 -- Le mot de passe local est « cetalion-local ». Pour un autre environnement :
---   set app.seed_password = '...';  avant d'exécuter ce fichier.
+--   select set_config('app.seed_password', '...', false);  avant ce fichier, dans la même session.
 
 create or replace function pg_temp.create_account(
   account_login text, account_name text, admin boolean, trainer boolean, student boolean

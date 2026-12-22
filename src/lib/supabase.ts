@@ -4,7 +4,7 @@ export { LOGIN_PATTERN, loginToEmail } from "../../supabase/functions/manage-acc
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-if (!url || !key) throw new Error("Configuration absente : copie .env.example vers .env.local et complète-le.");
+if (!url || !key) throw new Error("Configuration absente : vérifie les deux lignes du fichier .env.");
 
 export const supabase = createClient(url, key);
 
