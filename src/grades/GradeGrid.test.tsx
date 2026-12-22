@@ -1,0 +1,108 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
+import { GradeGrid } from "./GradeGrid";
+import type { Gradebook } from "./gradesApi";
+
+const book = (students: number, assessments = 1): Gradebook => ({
+  assessments: Array.from({ length: assessments }, (_, i) => ({
+    id: `a${i}`,
+    title: `Contrôle ${i + 1}`,
+    coefficient: i + 1,
+    maxScore: 20,
+    heldOn: "2026-11-02",
+    publishedAt: null,
+  })),
+  students: Array.from({ length: students }, (_, i) => ({ id: `s${i}`, login: `E${i}`, fullName: `Élève ${i + 1}` })),
+  grades: [],
+});
+const setup = (gradebook: Gradebook, onSave = vi.fn().mockResolvedValue(undefined)) => {
+  render(
+    <GradeGrid gradebook={gradebook} onSave={onSave} onEdit={vi.fn()} onTogglePublished={vi.fn()} onDirtyChange={vi.fn()} />,
+  );
+  return onSave;
+};
+const cell = (student: number, assessment = 1) => screen.getByLabelText(`Élève ${student}, Contrôle ${assessment}`);
+const paste = (target: HTMLElement, text: string) => fireEvent.paste(target, { clipboardData: { getData: () => text } });
+
+test("Entrée enregistre et passe à l'étudiant suivant", async () => {
+  const onSave = setup(book(2));
+  await userEvent.type(cell(1), "14,5{Enter}");
+  expect(onSave).toHaveBeenCalledExactlyOnceWith([{ assessmentId: "a0", studentId: "s0", score: 14.5, absent: false }]);
+  expect(cell(2)).toHaveFocus();
+});
+
+test("quitter une cellule inchangée n'enregistre rien", async () => {
+  const onSave = setup({ ...book(2), grades: [{ assessmentId: "a0", studentId: "s0", score: 12, absent: false }] });
+  await userEvent.click(cell(1));
+  await userEvent.click(cell(2));
+  await userEvent.click(cell(1));
+  await userEvent.type(cell(1), "{Backspace}2");
+  await userEvent.tab();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test("coller douze notes remplit douze lignes en un seul envoi", async () => {
+  const onSave = setup(book(12));
+  paste(cell(1), Array.from({ length: 12 }, (_, i) => i + 5).join("\r\n"));
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+  expect(onSave.mock.calls[0][0]).toHaveLength(12);
+  expect(cell(12)).toHaveValue("16");
+});
+
+test("une ligne vide collée n'efface pas la note existante", async () => {
+  const onSave = setup({ ...book(3), grades: [{ assessmentId: "a0", studentId: "s1", score: 9, absent: false }] });
+  paste(cell(1), "12\n\n14");
+  await waitFor(() => expect(onSave).toHaveBeenCalled());
+  expect(onSave.mock.calls[0][0]).toHaveLength(2);
+  expect(cell(2)).toHaveValue("9");
+});
+
+test("une note invalide annule tout le collage et désigne la ligne", () => {
+  const onSave = setup(book(3));
+  paste(cell(1), "12\n25\n14");
+  expect(screen.getByRole("alert")).toHaveTextContent("Ligne 2");
+  expect(onSave).not.toHaveBeenCalled();
+  expect(cell(1)).toHaveValue("");
+});
+
+test("coller plus de notes que d'étudiants est refusé", () => {
+  const onSave = setup(book(2));
+  paste(cell(1), "12\n13\n14");
+  expect(screen.getByRole("alert")).toHaveTextContent("3 notes collées pour 2 étudiants.");
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test("saisir 25 affiche l'erreur sans rien envoyer", async () => {
+  const onSave = setup(book(2));
+  await userEvent.type(cell(1), "25{Enter}");
+  expect(screen.getByText("La note doit être entre 0 et 20.")).toBeInTheDocument();
+  expect(cell(1)).toHaveAttribute("aria-invalid", "true");
+  expect(cell(1)).toHaveFocus();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test("la moyenne change dès la saisie", async () => {
+  setup({ ...book(1, 2), grades: [{ assessmentId: "a0", studentId: "s0", score: 9, absent: false }] });
+  expect(screen.getByRole("row", { name: /Élève 1/ })).toHaveTextContent("9,00");
+  await userEvent.type(cell(1, 2), "12");
+  expect(screen.getByRole("row", { name: /Élève 1/ })).toHaveTextContent("11,00");
+});
+
+test("un échec garde la valeur et propose de réessayer", async () => {
+  const onSave = vi.fn().mockRejectedValueOnce(new Error("réseau")).mockResolvedValue(undefined);
+  setup(book(2), onSave);
+  await userEvent.type(cell(1), "14{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent("1 note non enregistrée");
+  expect(cell(1)).toHaveValue("14");
+  await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(onSave).toHaveBeenCalledTimes(2);
+});
+
+test("une absence s'affiche et ne compte pas", async () => {
+  setup(book(1));
+  await userEvent.type(cell(1), "absent{Enter}");
+  expect(cell(1)).toHaveValue("Abs");
+  expect(screen.getByRole("row", { name: /Élève 1/ })).toHaveTextContent("–");
+});

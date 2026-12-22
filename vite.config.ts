@@ -8,5 +8,7 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test-setup.ts"],
+    mockReset: true,
+    env: { VITE_SUPABASE_URL: "http://test.invalid", VITE_SUPABASE_PUBLISHABLE_KEY: "test" },
   },
 });

@@ -12,7 +12,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "node", "@testing-library/jest-dom"]
+    "types": ["vite/client", "vitest/globals", "node", "@testing-library/jest-dom/vitest"]
   },
   "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts", "supabase/functions/manage-accounts/login.ts"]
 }

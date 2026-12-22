@@ -1,0 +1,128 @@
+import { Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { useSession } from "../auth/session";
+import { errorMessage } from "../lib/supabase";
+import { useLoad } from "../lib/useLoad";
+import { AssessmentForm } from "./AssessmentForm";
+import { GradeGrid } from "./GradeGrid";
+import * as api from "./gradesApi";
+
+function CourseGrades({ courseId, semester, onDirtyChange }: {
+  courseId: string;
+  semester: number;
+  onDirtyChange(dirty: boolean): void;
+}) {
+  const { data, error, reload } = useLoad(useCallback(() => api.loadGradebook(courseId, semester), [courseId, semester]));
+  const [editing, setEditing] = useState<api.Assessment | "new" | null>(null);
+  const [message, setMessage] = useState("");
+
+  async function togglePublished(assessment: api.Assessment) {
+    setMessage("");
+    try {
+      await api.setPublished(assessment.id, assessment.publishedAt === null);
+      await reload();
+    } catch (reason) {
+      setMessage(errorMessage(reason));
+    }
+  }
+
+  if (!data) {
+    return error ? (
+      <p className="error" role="alert">{error} <button onClick={() => void reload()}>Réessayer</button></p>
+    ) : (
+      <p role="status">Chargement…</p>
+    );
+  }
+  return (
+    <>
+      <div className="toolbar">
+        <button className="primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden /> Nouvelle évaluation</button>
+        <p className="hint">Entrée passe à l'étudiant suivant. Tu peux coller une colonne d'Excel. « abs » note une absence.</p>
+      </div>
+      {(message || error) && <p className="error" role="alert">{message || error}</p>}
+      {data.students.length === 0 && <p className="empty">Cette classe n'a encore aucun étudiant.</p>}
+      {data.students.length > 0 && data.assessments.length === 0 && (
+        <p className="empty">Aucune évaluation pour ce semestre. Crée la première pour saisir des notes.</p>
+      )}
+      {data.students.length > 0 && data.assessments.length > 0 && (
+        <GradeGrid
+          gradebook={data}
+          onSave={api.saveGrades}
+          onEdit={setEditing}
+          onTogglePublished={(assessment) => void togglePublished(assessment)}
+          onDirtyChange={onDirtyChange}
+        />
+      )}
+      {editing && (
+        <AssessmentForm
+          assessment={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSubmit={async (input) => {
+            await api.saveAssessment(editing === "new" ? { courseId, semester } : { id: editing.id }, input);
+            setEditing(null);
+            await reload();
+          }}
+          onDelete={async () => {
+            if (editing !== "new") await api.deleteAssessment(editing.id);
+            setEditing(null);
+            await reload();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export function GradesPage() {
+  const profile = useSession().profile!;
+  const isAdmin = profile.roles.includes("admin");
+  const { data: courses, error, reload } = useLoad(
+    useCallback(() => api.listTaughtCourses(profile.id, isAdmin), [profile.id, isAdmin]),
+  );
+  const [params, setParams] = useSearchParams();
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  if (error) return <p className="error" role="alert">{error} <button onClick={() => void reload()}>Réessayer</button></p>;
+  if (!courses) return <p role="status">Chargement…</p>;
+  if (courses.length === 0) return <p className="empty">Aucune matière ne t'est encore attribuée. Préviens l'administrateur.</p>;
+
+  const course = courses.find((item) => item.id === params.get("cours")) ?? courses[0];
+  const semester = [1, 2, 3, 4].find((item) => String(item) === params.get("semestre")) ?? 1;
+  const select = (courseId: string, nextSemester: number) => {
+    if (dirty && !window.confirm("Des notes ne sont pas enregistrées. Changer de page quand même ?")) return;
+    setDirty(false);
+    setParams({ cours: courseId, semestre: String(nextSemester) });
+  };
+
+  return (
+    <>
+      <h1>Notes</h1>
+      <div className="toolbar">
+        <label>
+          Classe et matière
+          <select value={course.id} onChange={(event) => select(event.target.value, semester)}>
+            {courses.map((item) => (
+              <option key={item.id} value={item.id}>{item.className} ({item.session}) · {item.subject}</option>
+            ))}
+          </select>
+        </label>
+        <div className="tabs" role="group" aria-label="Semestre">
+          {[1, 2, 3, 4].map((item) => (
+            <button key={item} aria-pressed={item === semester} onClick={() => select(course.id, item)}>
+              Semestre {item}
+            </button>
+          ))}
+        </div>
+      </div>
+      <CourseGrades key={`${course.id}-${semester}`} courseId={course.id} semester={semester} onDirtyChange={setDirty} />
+    </>
+  );
+}
