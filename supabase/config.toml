@@ -18,7 +18,8 @@ enable_signup = false
 minimum_password_length = 10
 
 [auth.email]
-enable_signup = false
+# Active la connexion par mot de passe. Les inscriptions restent fermées par le réglage du dessus.
+enabled = true
 enable_confirmations = false
 
 # La fonction vérifie elle-même la session et le rôle de l'appelant.
