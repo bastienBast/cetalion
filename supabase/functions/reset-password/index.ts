@@ -1,4 +1,4 @@
-import { brevoKey, CORS, database, loadSettings, post, reply, server } from "../_shared/server.ts";
+import { brevoKey, CORS, database, loadSettings, post, reply, server } from "./server.ts";
 import { LOGIN_PATTERN, loginToEmail } from "../manage-accounts/login.ts";
 import { isFictional } from "../send-mails/mails.ts";
 import { type Recipient, writeResetMail } from "./resetMail.ts";
