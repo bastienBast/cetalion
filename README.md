@@ -102,9 +102,9 @@ npm run test:e2e
 
 Tous les comptes fictifs de la base locale ont le mot de passe `cetalion-local`. GitHub lance toutes ces vérifications à chaque pull request.
 
-## Mettre en ligne sur Cloudflare
+## Mettre en ligne et sauvegarder
 
-Cette étape viendra avec la mise en service. Dans Cloudflare, relie ce dépôt à un projet **Workers**, avec la commande de construction `npm run build` et la commande de déploiement `npx wrangler deploy`. Les variables de construction `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` choisissent la base ; sans elles, le site utilise la base de test.
+Le guide pas à pas est dans [docs/mise-en-ligne.md](docs/mise-en-ligne.md). Une fois le site relié à Cloudflare, chaque fusion dans `main` le met à jour toute seule.
 
 ## Où se trouve quoi
 
@@ -114,6 +114,8 @@ Cette étape viendra avec la mise en service. Dans Cloudflare, relie ce dépôt 
 | `src/reports` | Les appréciations, les bulletins et leur mise en page PDF |
 | `src/planning` | Le planning des étudiants et de l'équipe |
 | `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
+| `worker` | La requête quotidienne qui évite la mise en pause de la base |
+| `sauvegarde` | La copie hebdomadaire et la restauration |
 | `supabase/migrations` | Les tables et les droits d'accès |
 | `supabase/functions/manage-accounts` | La création des comptes et les mots de passe provisoires |
 | `supabase/functions/send-mails` | L'envoi des mails aux étudiants |
