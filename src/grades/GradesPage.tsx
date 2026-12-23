@@ -39,7 +39,7 @@ function CourseGrades({ courseId, semester, onDirtyChange }: {
     <>
       <div className="toolbar">
         <button className="primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden /> Nouvelle évaluation</button>
-        <p className="hint">Entrée passe à l'étudiant suivant. Tu peux coller une colonne d'Excel. « abs » note une absence.</p>
+        <p className="hint">Entrée passe à l'étudiant suivant. Tu peux coller une colonne d'Excel. Tape « abs » pour une absence, coche « Disp. » pour une dispense.</p>
       </div>
       {(message || error) && <p className="error" role="alert">{message || error}</p>}
       {data.students.length === 0 && <p className="empty">Cette classe n'a encore aucun étudiant.</p>}
@@ -96,6 +96,8 @@ export function GradesPage() {
   if (courses.length === 0) return <p className="empty">Aucune matière ne t'est encore attribuée. Préviens l'administrateur.</p>;
 
   const course = courses.find((item) => item.id === params.get("cours")) ?? courses[0];
+  const classes = [...new Map(courses.map((item) => [item.classId, item])).values()];
+  const subjects = courses.filter((item) => item.classId === course.classId);
   const semester = [1, 2, 3, 4].find((item) => String(item) === params.get("semestre")) ?? 1;
   const view = params.get("vue") === "appreciations" ? "appreciations" : "notes";
   const select = (courseId: string, nextSemester: number, nextView = view) => {
@@ -104,16 +106,27 @@ export function GradesPage() {
     setParams({ cours: courseId, semestre: String(nextSemester), vue: nextView });
   };
 
+  const selectClass = (classId: string) => {
+    const offered = courses.filter((item) => item.classId === classId);
+    select((offered.find((item) => item.subject === course.subject) ?? offered[0]).id, semester);
+  };
+
   return (
     <>
       <h1>Notes</h1>
       <div className="toolbar">
         <label>
-          Classe et matière
-          <select value={course.id} onChange={(event) => select(event.target.value, semester)}>
-            {courses.map((item) => (
-              <option key={item.id} value={item.id}>{item.className} ({item.session}) · {item.subject}</option>
+          Classe
+          <select value={course.classId} onChange={(event) => selectClass(event.target.value)}>
+            {classes.map((item) => (
+              <option key={item.classId} value={item.classId}>{item.className} ({item.session})</option>
             ))}
+          </select>
+        </label>
+        <label>
+          Matière
+          <select value={course.id} onChange={(event) => select(event.target.value, semester)}>
+            {subjects.map((item) => <option key={item.id} value={item.id}>{item.subject}</option>)}
           </select>
         </label>
         <div className="tabs" role="group" aria-label="Semestre">

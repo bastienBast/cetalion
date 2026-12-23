@@ -1,21 +1,23 @@
 import { formatGrade } from "./averages";
 
-export type GradeValue = { score: number | null; absent: boolean };
+export type GradeValue = { score: number | null; absent: boolean; exempt: boolean };
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
 export function parseGrade(text: string, maxScore: number): Parsed<GradeValue> {
   const clean = text.trim().toLowerCase();
-  if (clean === "") return { ok: true, value: { score: null, absent: false } };
-  if (clean === "abs" || clean === "absent") return { ok: true, value: { score: null, absent: true } };
+  if (clean === "") return { ok: true, value: { score: null, absent: false, exempt: false } };
+  if (clean === "abs" || clean === "absent") return { ok: true, value: { score: null, absent: true, exempt: false } };
+  // « x » est la notation des anciens fichiers Excel.
+  if (/^(x|disp\.?|dispens(e|é|ée))$/.test(clean)) return { ok: true, value: { score: null, absent: false, exempt: true } };
   if (!/^-?\d+([.,]\d+)?$/.test(clean)) {
-    return { ok: false, message: "Saisis un nombre, ou « abs » pour une absence." };
+    return { ok: false, message: "Saisis un nombre, « abs » (absence) ou « disp » (dispense)." };
   }
   const score = Number(clean.replace(",", "."));
   if (score < 0 || score > maxScore) {
     return { ok: false, message: `La note doit être entre 0 et ${formatGrade(maxScore)}.` };
   }
   if (/[.,]\d{3,}$/.test(clean)) return { ok: false, message: "Deux décimales au maximum." };
-  return { ok: true, value: { score, absent: false } };
+  return { ok: true, value: { score, absent: false, exempt: false } };
 }
 
 export function parsePastedColumn(text: string, expectedRows: number, maxScore: number): Parsed<GradeValue[]> {

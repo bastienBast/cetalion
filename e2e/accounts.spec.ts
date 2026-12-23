@@ -98,7 +98,8 @@ test("ferme un compte noté, garde ses notes, puis le rouvre", async ({ browser 
   await expect(refused.getByRole("alert")).toBeVisible();
 
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByLabel("Classe et matière").selectOption({ label: `${oldClass} (2026/2028) · Droit ${run}` });
+  await page.getByRole("combobox", { name: "Classe", exact: true }).selectOption({ label: `${oldClass} (2026/2028)` });
+  await page.getByRole("combobox", { name: "Matière", exact: true }).selectOption({ label: `Droit ${run}` });
   await expect(page.getByLabel(`Déplacé ${run}, Contrôle`)).toHaveValue("11");
 
   await page.getByRole("link", { name: "Administration", exact: true }).click();

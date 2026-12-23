@@ -1,14 +1,20 @@
 import { parseGrade, parsePastedColumn } from "./gradeInput";
 
 test("lit une note avec une virgule ou un point", () => {
-  expect(parseGrade("14,5", 20)).toEqual({ ok: true, value: { score: 14.5, absent: false } });
-  expect(parseGrade("14.5", 20)).toEqual({ ok: true, value: { score: 14.5, absent: false } });
+  expect(parseGrade("14,5", 20)).toEqual({ ok: true, value: { score: 14.5, absent: false, exempt: false } });
+  expect(parseGrade("14.5", 20)).toEqual({ ok: true, value: { score: 14.5, absent: false, exempt: false } });
 });
 
 test("lit une absence et une cellule vide", () => {
-  expect(parseGrade(" ABS ", 20)).toEqual({ ok: true, value: { score: null, absent: true } });
-  expect(parseGrade("absent", 20)).toEqual({ ok: true, value: { score: null, absent: true } });
-  expect(parseGrade("", 20)).toEqual({ ok: true, value: { score: null, absent: false } });
+  expect(parseGrade(" ABS ", 20)).toEqual({ ok: true, value: { score: null, absent: true, exempt: false } });
+  expect(parseGrade("absent", 20)).toEqual({ ok: true, value: { score: null, absent: true, exempt: false } });
+  expect(parseGrade("", 20)).toEqual({ ok: true, value: { score: null, absent: false, exempt: false } });
+});
+
+test("lit une dispense, comme dans les anciens fichiers", () => {
+  for (const text of ["x", "X", "disp", "DISP.", "Dispensé", "dispensée", "dispense"]) {
+    expect(parseGrade(text, 20)).toEqual({ ok: true, value: { score: null, absent: false, exempt: true } });
+  }
 });
 
 test("refuse une note hors du barème", () => {
@@ -27,9 +33,9 @@ test("lit une colonne copiée depuis Excel", () => {
   expect(parsePastedColumn("12\r\n\r\nabs\r\n", 3, 20)).toEqual({
     ok: true,
     value: [
-      { score: 12, absent: false },
-      { score: null, absent: false },
-      { score: null, absent: true },
+      { score: 12, absent: false, exempt: false },
+      { score: null, absent: false, exempt: false },
+      { score: null, absent: true, exempt: false },
     ],
   });
 });

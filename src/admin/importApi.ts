@@ -28,7 +28,7 @@ export async function loadExport(): Promise<{ rows: ExportRow[]; students: Impor
     fetchAll((from, to) =>
       supabase
         .from("grades")
-        .select("assessment_id, student_id, score, absent, comment")
+        .select("assessment_id, student_id, score, absent, exempt, comment")
         .order("assessment_id")
         .order("student_id")
         .range(from, to),
@@ -44,7 +44,7 @@ export async function loadExport(): Promise<{ rows: ExportRow[]; students: Impor
     const assessment = assessmentById.get(grade.assessment_id);
     const course = assessment && courseById.get(assessment.course_id);
     const student = accountById.get(grade.student_id);
-    if (!assessment || !course || !student || (grade.score === null && !grade.absent)) continue;
+    if (!assessment || !course || !student || (grade.score === null && !grade.absent && !grade.exempt)) continue;
     rows.push({
       className: classById.get(course.classId)?.name ?? "",
       session: classById.get(course.classId)?.session,
@@ -55,6 +55,7 @@ export async function loadExport(): Promise<{ rows: ExportRow[]; students: Impor
       subjectCoefficient: course.coefficient,
       score: grade.score,
       absent: grade.absent,
+      exempt: grade.exempt,
       maxScore: assessment.max_score,
       heldOn: assessment.held_on,
       comment: grade.comment,

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { buildReports, type ClassRecords, sameContent } from "./content";
 
 const grade = (studentId: string, courseId: string, score: number | null, over = {}) => ({
-  studentId, courseId, score, semester: 1, absent: score === null, maxScore: 20, coefficient: 1, published: true, ...over,
+  studentId, courseId, score, semester: 1, absent: score === null, exempt: false, maxScore: 20, coefficient: 1, published: true, ...over,
 });
 const records = (over: Partial<ClassRecords> = {}): ClassRecords => ({
   className: "BTS CG1",
@@ -41,6 +41,28 @@ test("une absence laisse la matière sans moyenne, sans compter zéro", () => {
   const { content } = build(records()).reports[1];
   expect(content.subjects[1]).toMatchObject({ name: "Droit", average: null, classAverage: 10 });
   expect(content.average).toBe(8);
+});
+
+const exempt = (studentId: string, courseId: string, over = {}) =>
+  grade(studentId, courseId, null, { absent: false, exempt: true, ...over });
+
+test("un examen dispensé ne compte pas dans la moyenne de la matière", () => {
+  const { content } = build(records({ grades: [...records().grades, exempt("b", "compta", { coefficient: 3 })] })).reports[1];
+  expect(content.subjects[0]).toMatchObject({ name: "Comptabilité", average: 8 });
+  expect(content.average).toBe(8);
+});
+
+test("une matière entièrement dispensée disparaît du bulletin de cet étudiant seulement", () => {
+  const { reports } = build(records({ grades: [grade("a", "compta", 12), grade("a", "droit", 10), grade("b", "compta", 8), exempt("b", "droit")] }));
+  expect(reports[0].content.subjects.map((subject) => subject.name)).toEqual(["Comptabilité", "Droit"]);
+  expect(reports[1].content.subjects.map((subject) => subject.name)).toEqual(["Comptabilité"]);
+  expect(reports[1].missing).toEqual(["Comptabilité"]);
+  expect(reports[1].content.average).toBe(8);
+});
+
+test("une absence à un autre examen garde la matière sur le bulletin", () => {
+  const { content } = build(records({ grades: [...records().grades, exempt("b", "droit")] })).reports[1];
+  expect(content.subjects[1]).toMatchObject({ name: "Droit", average: null });
 });
 
 test("signale ce qui manque : appréciations, notes non publiées, matières sans note", () => {

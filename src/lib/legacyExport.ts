@@ -12,6 +12,7 @@ export type ExportRow = {
   subjectCoefficient: number;
   score: number | null;
   absent: boolean;
+  exempt: boolean;
   maxScore: number;
   heldOn: string;
   comment: string;
@@ -33,7 +34,7 @@ export type ImportedAssessment = {
   coefficient: number;
   maxScore: number;
   heldOn: string;
-  grades: { login: string; score: number | null; absent: boolean; comment: string }[];
+  grades: { login: string; score: number | null; absent: boolean; exempt: boolean; comment: string }[];
 };
 export type ImportError = { line: number; message: string };
 export type ImportContent = {
@@ -153,7 +154,7 @@ export function readExportRows(sheet: unknown[][]): ImportContent {
         const maxScore = asPositive(text("Barème"), 20, "Le barème");
         const grade = parseGrade(text("Note"), maxScore);
         if (!grade.ok) throw new LineError(grade.message);
-        if (grade.value.absent || grade.value.score !== null) {
+        if (grade.value.absent || grade.value.exempt || grade.value.score !== null) {
           row = {
             ...grade.value,
             className: course.className,
@@ -219,7 +220,13 @@ export function groupAssessments(rows: ExportRow[]): ImportedAssessment[] {
         assessments.set(mapKey, assessment);
       }
       if (assessment.grades.some((grade) => grade.login === row.login)) continue;
-      assessment.grades.push({ login: row.login, score: row.score, absent: row.absent, comment: row.comment });
+      assessment.grades.push({
+        login: row.login,
+        score: row.score,
+        absent: row.absent,
+        exempt: row.exempt,
+        comment: row.comment,
+      });
       break;
     }
   }
@@ -245,7 +252,7 @@ export function buildExportRows(rows: ExportRow[], students: ImportedStudent[]):
       `Semestre ${row.semester}`,
       row.subject,
       row.subjectCoefficient,
-      row.absent ? "Absent" : row.score,
+      row.exempt ? "Dispensé" : row.absent ? "Absent" : row.score,
       row.maxScore,
       row.heldOn,
       row.comment,
