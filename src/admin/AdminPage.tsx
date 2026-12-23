@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router";
 import { AccountsTab } from "./AccountsTab";
 import { ClassesTab } from "./ClassesTab";
 import { ImportTab } from "./ImportTab";
+import { MailsTab } from "./MailsTab";
 import { SchoolTab } from "./SchoolTab";
 
 const TABS = [
@@ -9,6 +10,7 @@ const TABS = [
   { id: "comptes", label: "Comptes", content: <AccountsTab /> },
   { id: "import", label: "Import et export", content: <ImportTab /> },
   { id: "etablissement", label: "Établissement", content: <SchoolTab /> },
+  { id: "mails", label: "Mails", content: <MailsTab /> },
 ];
 
 export function AdminPage() {

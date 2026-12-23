@@ -34,6 +34,7 @@ La base réelle est un second projet Supabase, à Paris, séparé de `cetalion-t
 2. Dans Supabase, **Authentication > Sign In / Providers** : désactive **Allow new users to sign up**. Laisse la connexion par e-mail activée, car l'application l'utilise.
 3. Dans Cloudflare, projet `cetalion`, **Settings > Build** : ajoute les variables de construction `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` de la base réelle. Sans elles, le site garde la base de test.
 4. Dans `wrangler.jsonc`, ajoute la base réelle à la liste `DATABASES`, pour la requête quotidienne.
+5. Pour les mails, suis la liste « Pour une nouvelle base » du [README](../README.md#les-mails-aux-étudiants).
 
 `npm run dev` continue d'utiliser la base de test sur ton ordinateur.
 
