@@ -126,7 +126,8 @@ test("renomme une classe sans perdre ses notes, puis remet son nom", async ({ br
   };
   await rename(`${oldClass} 2026/2028`, `${renamed} · 2025/2027`);
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByLabel("Classe et matière").selectOption({ label: `${renamed} (2025/2027) · Droit ${run}` });
+  await page.getByRole("combobox", { name: "Classe", exact: true }).selectOption({ label: `${renamed} (2025/2027)` });
+  await page.getByRole("combobox", { name: "Matière", exact: true }).selectOption({ label: `Droit ${run}` });
   await expect(page.getByLabel(`Déplacé ${run}, Contrôle`)).toHaveValue("11");
 
   await page.getByRole("link", { name: "Administration", exact: true }).click();
