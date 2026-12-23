@@ -1,0 +1,112 @@
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { readSheet } from "read-excel-file/node";
+import writeXlsxFile from "write-excel-file/node";
+
+// Données fictives, avec un suffixe pour pouvoir relancer les tests sur la même base.
+const run = Date.now().toString(36).toUpperCase();
+const [oldClass, newClass] = [`Avant ${run}`, `Après ${run}`];
+const [moved, unused] = [`M${run}`, `V${run}`];
+const PASSWORD = process.env.E2E_PASSWORD ?? "cetalion-local";
+const HEADER = [
+  "Classe", "Identifiant", "Nom", "Semestre", "Matière", "Coef.", "Note", "Barème", "Date", "Commentaire",
+  "Évaluation", "Coef. évaluation", "Session", "Classe actuelle", "Session actuelle",
+];
+
+let password: string;
+
+async function signIn(browser: Browser, login: string, secret: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/");
+  await page.getByLabel("Identifiant").fill(login);
+  await page.getByLabel("Mot de passe").fill(secret);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  return page;
+}
+async function openAccounts(browser: Browser, search: string) {
+  const page = await signIn(browser, "admin", PASSWORD);
+  await page.getByRole("button", { name: "Comptes" }).click();
+  await page.getByLabel("Rechercher").fill(search);
+  return page;
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("importe, exporte et réimporte un étudiant qui a changé de classe", async ({ browser }) => {
+  const file = join(await mkdtemp(join(tmpdir(), "cetalion-")), "notes.xlsx");
+  const line = (className: string, note: number, date: string) => [
+    className, moved, `Déplacé ${run}`, "Semestre 1", `Droit ${run}`, 2, note, 20, date, "",
+    "Contrôle", 1, "2026/2028", newClass, "2026/2028",
+  ];
+  await writeXlsxFile([HEADER, line(oldClass, 11, "2026-10-05"), line(newClass, 15, "2026-12-07")], { sheet: "Notes" }).toFile(file);
+
+  const page = await signIn(browser, "admin", PASSWORD);
+  await page.getByRole("button", { name: "Import et export" }).click();
+  await page.getByLabel(/Fichier Excel/).setInputFiles(file);
+  await page.getByRole("button", { name: "Importer", exact: true }).click();
+  password = (await page.getByRole("dialog").locator("code").textContent())!;
+  await page.getByRole("button", { name: "J'ai noté" }).click();
+  await expect(page.getByText("2 notes ajoutées dans 2 nouvelles évaluations")).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exporter toutes les notes" }).click();
+  const exported = await (await download).path();
+  const mine = (await readSheet(exported)).filter((row) => row[1] === moved);
+  expect(mine.map((row) => [row[0], row[6], row[13]])).toEqual([[newClass, 15, newClass], [oldClass, 11, newClass]]);
+
+  await page.getByLabel(/Fichier Excel/).setInputFiles({
+    name: "export.xlsx", mimeType: "application/octet-stream", buffer: await readFile(exported),
+  });
+  await expect(page.getByText("dont 0 nouveau compte")).toBeVisible();
+  await page.getByRole("button", { name: "Importer", exact: true }).click();
+  await expect(page.getByText("0 note ajoutée dans 0 nouvelle évaluation")).toBeVisible();
+
+  await page.getByRole("button", { name: "Comptes" }).click();
+  await page.getByLabel("Rechercher").fill(moved);
+  await expect(page.getByLabel(`Rattachement de Déplacé ${run}`).locator("option:checked")).toHaveText(`${newClass} (2026/2028)`);
+});
+
+test("supprime définitivement un compte vide", async ({ browser }) => {
+  const page = await openAccounts(browser, unused);
+  await page.getByLabel("Identifiant").fill(unused);
+  await page.getByLabel("Nom complet").fill(`Vide ${run}`);
+  await page.getByRole("form", { name: "Créer un compte" }).getByLabel("Classe").selectOption({ label: "BTS CG1 (2026/2028)" });
+  await page.getByRole("button", { name: "Créer le compte" }).click();
+  await page.getByRole("button", { name: "J'ai noté" }).click();
+  await page.getByRole("button", { name: `Supprimer le compte de Vide ${run}` }).click();
+  await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await expect(page.getByText(`Le compte de Vide ${run} est supprimé.`)).toBeVisible();
+  await expect(page.getByRole("cell", { name: unused })).toHaveCount(0);
+});
+
+test("ferme un compte noté, garde ses notes, puis le rouvre", async ({ browser }) => {
+  const student = await signIn(browser, moved, password);
+  await expect(student.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
+
+  const page = await openAccounts(browser, moved);
+  await page.getByRole("button", { name: `Supprimer le compte de Déplacé ${run}` }).click();
+  await expect(page.getByRole("dialog")).toContainText("2 notes");
+  await page.getByRole("button", { name: "Fermer le compte" }).click();
+  await expect(page.getByText(`Le compte de Déplacé ${run} est fermé.`)).toBeVisible();
+
+  // La session déjà ouverte ne voit plus rien, et la connexion est refusée.
+  await student.reload();
+  await expect(student.getByRole("button", { name: "Se connecter" })).toBeVisible();
+  const refused = await signIn(browser, moved, password);
+  await expect(refused.getByRole("alert")).toBeVisible();
+
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByLabel("Classe et matière").selectOption({ label: `${oldClass} (2026/2028) · Droit ${run}` });
+  await expect(page.getByLabel(`Déplacé ${run}, Contrôle`)).toHaveValue("11");
+
+  await page.getByRole("link", { name: "Administration" }).click();
+  await page.getByRole("button", { name: "Comptes" }).click();
+  await page.getByLabel("Rechercher").fill(moved);
+  await page.getByRole("button", { name: /Comptes fermés/ }).click();
+  await page.getByRole("button", { name: `Rouvrir le compte de Déplacé ${run}` }).click();
+  await expect(page.getByText("est rouvert, avec le même mot de passe")).toBeVisible();
+  const back = await signIn(browser, moved, password);
+  await expect(back.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
+});

@@ -8,7 +8,7 @@ const records = (over: Partial<ClassRecords> = {}): ClassRecords => ({
   className: "BTS CG1",
   session: "2026/2028",
   school: { name: "CFA Exemple", address: "", postalCity: "", signingCity: "Clermont-Ferrand", email: "", phone: "", legal: "" },
-  students: [{ id: "a", fullName: "Alix" }, { id: "b", fullName: "Bo" }],
+  students: [{ id: "a", fullName: "Alix", enrolled: true }, { id: "b", fullName: "Bo", enrolled: true }],
   courses: [
     { id: "compta", subject: "Comptabilité", coefficient: 4, trainer: "Camille Exemple" },
     { id: "droit", subject: "Droit", coefficient: 1, trainer: null },
@@ -72,4 +72,16 @@ test("compare deux contenus sans tenir compte de la date ni de l'ordre des clés
   const stored = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(content).reverse())));
   expect(sameContent(content, { ...stored, issuedOn: "2027-02-01" })).toBe(true);
   expect(sameContent(content, { ...stored, average: 3 })).toBe(false);
+});
+
+test("un étudiant parti compte seulement pour le semestre où il a été noté", () => {
+  const before = build(records());
+  const data = records({
+    students: [{ id: "a", fullName: "Alix", enrolled: true }, { id: "b", fullName: "Bo", enrolled: false }],
+  });
+  const { reports } = build(data);
+  expect(reports.map((report) => [report.studentId, report.enrolled])).toEqual([["a", true], ["b", false]]);
+  // Le bulletin déjà publié des autres ne change pas après un départ.
+  expect(sameContent(reports[0].content, before.reports[0].content)).toBe(true);
+  expect(build(data, 2).reports.map((report) => report.studentId)).toEqual(["a"]);
 });

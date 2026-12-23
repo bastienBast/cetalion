@@ -35,7 +35,8 @@ export type ClassRecords = {
   className: string;
   session: string;
   school: School;
-  students: { id: string; fullName: string }[];
+  /** « enrolled » est faux pour un étudiant qui a quitté la classe. */
+  students: { id: string; fullName: string; enrolled: boolean }[];
   courses: { id: string; subject: string; coefficient: number; trainer: string | null }[];
   grades: {
     studentId: string;
@@ -49,7 +50,7 @@ export type ClassRecords = {
   }[];
   appreciations: { studentId: string; courseId: string; semester: number; comment: string }[];
 };
-export type Report = { studentId: string; content: ReportContent; missing: string[] };
+export type Report = { studentId: string; enrolled: boolean; content: ReportContent; missing: string[] };
 
 const isNumber = (value: number | null): value is number => value !== null;
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -61,7 +62,7 @@ export function buildReports(
   comments: Record<string, string>,
   issuedOn: string,
 ): { reports: Report[]; unpublished: string[]; emptySubjects: string[] } {
-  const { students, courses } = records;
+  const { courses } = records;
   const byCell = new Map<string, ClassRecords["grades"]>();
   const unpublishedCourses = new Set<string>();
   for (const grade of records.grades) {
@@ -75,6 +76,10 @@ export function buildReports(
     if (cell) cell.push(grade);
     else byCell.set(key, [grade]);
   }
+  // Un étudiant parti ne compte que pour les semestres où il a été noté dans cette classe.
+  const students = records.students.filter(
+    (student) => student.enrolled || courses.some((course) => byCell.has(`${student.id}|${course.id}`)),
+  );
   const subjectAverage = (studentId: string, courseId: string) =>
     weightedAverage(byCell.get(`${studentId}|${courseId}`) ?? []);
   const generalAverage = (studentId: string) =>
@@ -108,6 +113,7 @@ export function buildReports(
     }));
     return {
       studentId: student.id,
+      enrolled: student.enrolled,
       missing: subjects.filter((subject) => !subject.comment).map((subject) => subject.name),
       content: {
         school: records.school,
