@@ -19,8 +19,23 @@ export async function saveClass(value: { id?: string; name: string; session: str
   unwrap(await supabase.from("classes").upsert(value).select("id"));
 }
 
+export type ClassUsage = {
+  students: number;
+  courses: number;
+  assessments: number;
+  grades: number;
+  reports: number;
+  lessons: number;
+};
+export type CourseUsage = { assessments: number; grades: number; appreciations: number };
+
+export async function loadClassUsage(id: string): Promise<ClassUsage> {
+  return unwrap(await supabase.rpc("class_usage", { target: id }));
+}
+
+/** Supprime la classe et tout ce qu'elle contient, sauf les comptes des étudiants. */
 export async function deleteClass(id: string): Promise<void> {
-  unwrap(await supabase.from("classes").delete().eq("id", id).select("id"));
+  unwrap(await supabase.rpc("delete_class", { target: id }));
 }
 
 export async function listSubjects(): Promise<Subject[]> {
@@ -73,6 +88,22 @@ export async function updateCourse(id: string, value: { coefficient?: number; tr
   unwrap(await supabase.from("courses").update(change).eq("id", id).select("id"));
 }
 
+export async function loadCourseUsage(id: string): Promise<CourseUsage> {
+  return unwrap(await supabase.rpc("course_usage", { target: id }));
+}
+
+/** Retire la matière de la classe, avec ses évaluations et ses notes. */
 export async function deleteCourse(id: string): Promise<void> {
-  unwrap(await supabase.from("courses").delete().eq("id", id).select("id"));
+  unwrap(await supabase.rpc("delete_course", { target: id }));
+}
+
+export async function countSubjectLessons(id: string): Promise<number> {
+  const { count, error } = await supabase.from("lessons").select("id", { count: "exact", head: true }).eq("subject_id", id);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** Supprime une matière qu'aucune classe n'utilise, avec ses séances au planning. */
+export async function deleteSubject(id: string): Promise<void> {
+  unwrap(await supabase.rpc("delete_subject", { target: id }));
 }

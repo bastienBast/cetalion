@@ -2,7 +2,7 @@ import type { Role } from "../auth/session";
 import { fetchAll, supabase, unwrap } from "../lib/supabase";
 
 export type Account = { id: string; login: string; fullName: string; roles: Role[]; classId: string | null; closed: boolean };
-/** Ce qui est rattaché à un compte. S'il y a quelque chose, le compte est fermé au lieu d'être effacé. */
+/** Ce qui est rattaché à un compte. */
 export type AccountUsage = {
   grades: number;
   reports: number;
@@ -94,6 +94,14 @@ export async function removeAccount(accountId: string): Promise<"deleted" | "clo
   });
   if (error) throw error;
   return data.outcome;
+}
+
+/** Efface le compte avec ses notes et ses bulletins. */
+export async function eraseAccount(accountId: string): Promise<void> {
+  const { error } = await supabase.functions.invoke("manage-accounts", {
+    body: { action: "erase", userId: accountId },
+  });
+  if (error) throw error;
 }
 
 export async function reopenAccount(accountId: string): Promise<void> {
