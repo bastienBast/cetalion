@@ -1,12 +1,12 @@
 # Cetalion
 
-Application partagée entre les étudiants et les formateurs. Elle gère les comptes, les notes et le planning. Les bulletins viendront ensuite.
+Application partagée entre les étudiants et les formateurs. Elle gère les comptes, les notes, les bulletins et le planning.
 
 | Rôle | Ce qu'il peut faire |
 | --- | --- |
-| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes, gérer le planning |
-| Formateur | Créer des évaluations, saisir et publier les notes de ses matières, gérer tout le planning |
-| Étudiant | Voir ses notes publiées, ses moyennes et le planning de sa classe |
+| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes, publier les bulletins, gérer le planning |
+| Formateur | Créer des évaluations, saisir et publier les notes de ses matières, écrire les appréciations, gérer tout le planning |
+| Étudiant | Voir ses notes publiées, ses moyennes, ses bulletins et le planning de sa classe |
 
 Ces droits sont contrôlés par la base de données elle-même, pas seulement par l'affichage.
 
@@ -92,6 +92,7 @@ Cette étape viendra avec la mise en service. Dans Cloudflare, relie ce dépôt 
 | Dossier | Contenu |
 | --- | --- |
 | `src/admin`, `src/grades`, `src/student`, `src/auth` | Les écrans de chaque rôle et la connexion |
+| `src/reports` | Les appréciations, les bulletins et leur mise en page PDF |
 | `src/planning` | Le planning des étudiants et de l'équipe |
 | `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
 | `supabase/migrations` | Les tables et les droits d'accès |

@@ -3,6 +3,7 @@ import { SessionContext } from "../auth/session";
 import { diplomaAverage, formatGrade, formatScore, weightedAverage } from "../lib/averages";
 import { formatDate } from "../lib/dates";
 import { useLoad } from "../lib/useLoad";
+import { MyReports } from "../reports/MyReports";
 import { loadMyGrades, type MyGrade } from "./studentApi";
 
 function bySubject(grades: MyGrade[]) {
@@ -42,6 +43,7 @@ export function MyGradesPage() {
   return (
     <div className="narrow">
       <h1>Mes notes</h1>
+      <MyReports studentId={studentId} />
       {data.length === 0 && <p className="empty">Aucune note publiée pour le moment.</p>}
       {diploma !== null && (
         <p className="headline"><span>Moyenne du diplôme</span> <strong>{formatScore(diploma)}</strong></p>

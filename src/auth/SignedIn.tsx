@@ -33,6 +33,7 @@ export function SignedIn({ children }: { children: ReactNode }) {
           {isAdmin && <NavLink to="/admin">Administration</NavLink>}
           {isStaff && <NavLink to="/notes">Notes</NavLink>}
           {isStaff && <NavLink to="/planning">Planning</NavLink>}
+          {isAdmin && <NavLink to="/bulletins">Bulletins</NavLink>}
           {profile.roles.includes("student") && <NavLink to="/mes-notes">Mes notes</NavLink>}
           {profile.roles.includes("student") && <NavLink to="/mon-planning">Mon planning</NavLink>}
         </nav>

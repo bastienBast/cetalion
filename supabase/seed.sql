@@ -86,5 +86,16 @@ begin
       end loop;
     end loop;
   end loop;
+
+  insert into public.appreciations (course_id, student_id, semester, comment)
+  select c.id, e.student_id, 1, 'Travail sérieux et régulier.'
+  from public.courses c
+  join public.enrolments e on e.class_id = c.class_id
+  join public.subjects s on s.id = c.subject_id and s.name <> 'Anglais';
+
+  update public.school set
+    name = 'CFA Exemple', address = '1 rue du Modèle', postal_city = '63000 Clermont-Ferrand',
+    signing_city = 'Clermont-Ferrand', email = 'contact@exemple.invalid', phone = '00 00 00 00 00',
+    legal = 'Établissement fictif, données de test';
 end;
 $$;

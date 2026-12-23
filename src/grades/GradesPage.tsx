@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { useSession } from "../auth/session";
 import { errorMessage } from "../lib/supabase";
 import { useLoad } from "../lib/useLoad";
+import { Appreciations } from "../reports/Appreciations";
 import { AssessmentForm } from "./AssessmentForm";
 import { GradeGrid } from "./GradeGrid";
 import * as api from "./gradesApi";
@@ -96,10 +97,11 @@ export function GradesPage() {
 
   const course = courses.find((item) => item.id === params.get("cours")) ?? courses[0];
   const semester = [1, 2, 3, 4].find((item) => String(item) === params.get("semestre")) ?? 1;
-  const select = (courseId: string, nextSemester: number) => {
+  const view = params.get("vue") === "appreciations" ? "appreciations" : "notes";
+  const select = (courseId: string, nextSemester: number, nextView = view) => {
     if (dirty && !window.confirm("Des notes ne sont pas enregistrées. Changer de page quand même ?")) return;
     setDirty(false);
-    setParams({ cours: courseId, semestre: String(nextSemester) });
+    setParams({ cours: courseId, semestre: String(nextSemester), vue: nextView });
   };
 
   return (
@@ -121,8 +123,16 @@ export function GradesPage() {
             </button>
           ))}
         </div>
+        <div className="tabs" role="group" aria-label="Affichage">
+          <button aria-pressed={view === "notes"} onClick={() => select(course.id, semester, "notes")}>Notes</button>
+          <button aria-pressed={view === "appreciations"} onClick={() => select(course.id, semester, "appreciations")}>Appréciations</button>
+        </div>
       </div>
-      <CourseGrades key={`${course.id}-${semester}`} courseId={course.id} semester={semester} onDirtyChange={setDirty} />
+      {view === "notes" ? (
+        <CourseGrades key={`${course.id}-${semester}`} courseId={course.id} semester={semester} onDirtyChange={setDirty} />
+      ) : (
+        <Appreciations key={`${course.id}-${semester}`} courseId={course.id} semester={semester} />
+      )}
     </>
   );
 }
