@@ -19,7 +19,7 @@ function describe(notice: api.MailNotice | undefined): string {
   if (notice.status === "sent") return `Envoyé le ${formatDate(notice.sentAt!.slice(0, 10))}`;
   if (notice.status === "skipped") return "Adresse fictive, rien n'est envoyé";
   const reason = notice.error ? ` : ${notice.error}` : "";
-  return notice.status === "pending" ? `En attente${reason}` : `Abandonné après 3 jours${reason}`;
+  return notice.status === "pending" ? `En attente${reason}` : `Abandonné après 14 jours${reason}`;
 }
 
 function SettingsForm({ settings }: { settings: api.MailSettings }) {
@@ -67,7 +67,7 @@ function SettingsForm({ settings }: { settings: api.MailSettings }) {
 }
 
 function TestForm() {
-  const { data: ready, error } = useLoad(api.isSenderReady);
+  const { data, error } = useLoad(api.loadProblem);
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
 
@@ -87,7 +87,7 @@ function TestForm() {
 
   return (
     <>
-      {ready === false && <p className="preview">La clé Brevo n'est pas encore enregistrée dans Supabase : aucun mail ne part.</p>}
+      {data?.problem && <p className="preview">Aucun mail ne part pour l'instant. {data.problem}</p>}
       {error && <p className="error">Le service d'envoi ne répond pas.</p>}
       <form className="inline card" aria-label="Mail d'essai" onSubmit={(event) => void send(event)}>
         <label>Envoyer un mail d'essai à<input name="email" type="email" required /></label>

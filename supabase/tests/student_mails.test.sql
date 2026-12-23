@@ -110,7 +110,7 @@ select private.send_due_mails();
 select isnt_empty(
   $$select 1 from net.http_request_queue where url like '%/functions/v1/send-mails'$$, 'un mail prêt déclenche l''envoi');
 
-update mail_notices set created_at = now() - interval '4 days' where status = 'pending';
+update mail_notices set created_at = now() - interval '15 days' where status = 'pending';
 select is_empty('select * from claim_student_mails(10)', 'une annonce trop ancienne n''est plus envoyée');
 select isnt_empty($$select 1 from mail_notices where status = 'expired'$$, 'elle est marquée comme abandonnée');
 

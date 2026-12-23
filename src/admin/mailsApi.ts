@@ -44,11 +44,11 @@ export async function saveEmail(accountId: string, email: string): Promise<void>
   );
 }
 
-/** Indique si la clé Brevo est enregistrée. */
-export async function isSenderReady(): Promise<boolean> {
+/** Renvoie ce qui empêche les envois (clé absente, expéditeur non validé…), ou null si tout est prêt. */
+export async function loadProblem(): Promise<{ problem: string | null }> {
   const { data, error } = await supabase.functions.invoke("send-mails", { body: { action: "status" } });
   if (error) throw error;
-  return data.ready;
+  return { problem: data.problem ?? null };
 }
 
 /** Renvoie la raison de l'échec, ou null si le mail est parti. */

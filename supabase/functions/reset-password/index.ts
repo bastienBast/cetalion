@@ -1,23 +1,23 @@
-import { brevoKey, CORS, database, loadSettings, post, reply, server } from "./server.ts";
+import { CORS, database, loadSettings, reply, server } from "./server.ts";
 import { LOGIN_PATTERN, loginToEmail } from "../manage-accounts/login.ts";
+import { findProblem, postMail } from "../send-mails/brevo.ts";
 import { isFictional } from "../send-mails/mails.ts";
 import { type Recipient, writeResetMail } from "./resetMail.ts";
 
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
 
 async function sendLink(login: string): Promise<void> {
-  const key = brevoKey();
-  const settings = await loadSettings();
-  if (!key || !settings.sender_email || !settings.app_url) {
-    return console.error("Lien non envoyé : il manque la clé Brevo, l'expéditeur ou l'adresse de l'application.");
-  }
   const [recipient]: Recipient[] = await database("rpc/claim_password_reset", { method: "POST", body: { for_login: login } });
   if (!recipient || isFictional(recipient.email)) return;
+  const key = Deno.env.get("BREVO_API_KEY")?.trim();
+  const settings = await loadSettings();
+  const problem = settings.app_url ? await findProblem(key, settings) : "L'adresse de l'application n'est pas remplie.";
+  if (problem) return console.error(`Lien non envoyé : ${problem}`);
   const link = await server("auth/v1/admin/generate_link", {
     method: "POST",
     body: { type: "recovery", email: loginToEmail(recipient.login) },
   });
-  const delivery = await post(key, settings, writeResetMail(recipient, settings.app_url, link.hashed_token));
+  const delivery = await postMail(key!, settings, writeResetMail(recipient, settings.app_url, link.hashed_token));
   if (delivery.result !== "sent") console.error(`Lien non envoyé : ${delivery.error}`);
 }
 

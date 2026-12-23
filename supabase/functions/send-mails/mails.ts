@@ -78,6 +78,18 @@ export function readReply(status: number, body: { code?: string; message?: strin
   return { result: "stop", error: `Brevo ne répond pas correctement (${detail}).` };
 }
 
+type Senders = { email: string; active: boolean }[];
+type Domains = { domain_name: string; authenticated: boolean }[];
+
+/** Brevo accepte aussi les mails d'un expéditeur non validé, mais ne les distribue pas : on vérifie donc avant. */
+export function senderProblem(email: string, senders: Senders, domains: Domains): string | null {
+  const wanted = email.toLowerCase();
+  const domain = wanted.slice(wanted.lastIndexOf("@") + 1);
+  if (domains.some((item) => item.authenticated && item.domain_name.toLowerCase() === domain)) return null;
+  if (senders.some((item) => item.active && item.email.toLowerCase() === wanted)) return null;
+  return `L'expéditeur ${email} n'est pas encore validé dans Brevo.`;
+}
+
 /** Envoie les mails l'un après l'autre et note le résultat de chacun aussitôt. */
 export async function deliver(
   mails: StudentMail[],

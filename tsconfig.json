@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "types": ["vite/client", "vitest/globals", "node", "@testing-library/jest-dom/vitest"]
   },
-  "include": ["src", "worker", "e2e", "vite.config.ts", "playwright.config.ts", "supabase/functions/manage-accounts/login.ts", "supabase/functions/send-mails/mails*.ts", "supabase/functions/reset-password/resetMail*.ts"]
+  "include": ["src", "worker", "e2e", "vite.config.ts", "playwright.config.ts", "supabase/functions/manage-accounts/login.ts", "supabase/functions/send-mails/mails*.ts", "supabase/functions/send-mails/brevo*.ts", "supabase/functions/reset-password/resetMail*.ts"]
 }

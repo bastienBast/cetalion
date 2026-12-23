@@ -1,4 +1,5 @@
-import { brevoBody, deliver, type Delivery, isFictional, type Message, readReply, type Settings, type StudentMail } from "./mails.ts";
+import { findProblem, postMail } from "./brevo.ts";
+import { deliver, type Delivery, isFictional, type Message, type Settings, type StudentMail } from "./mails.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -34,20 +35,6 @@ async function isAdmin(request: Request): Promise<boolean> {
   return profile?.is_admin === true;
 }
 
-async function post(key: string, settings: Settings, message: Message): Promise<Delivery> {
-  try {
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(brevoBody(settings, message)),
-      signal: AbortSignal.timeout(10_000),
-    });
-    return readReply(response.status, await response.json().catch(() => null));
-  } catch {
-    return { result: "stop", error: "Brevo ne répond pas." };
-  }
-}
-
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") return reply(405, { error: "Méthode non autorisée." });
@@ -66,7 +53,10 @@ Deno.serve(async (request) => {
       });
       if (mails.length === 0) return reply(200, { sent: false });
       const settings = await loadSettings();
-      await deliver(mails, (message) => post(key, settings, message), async ({ ids, status, error }) => {
+      const problem = await findProblem(key, settings);
+      const send = async (message: Message): Promise<Delivery> =>
+        problem ? { result: "stop", error: problem } : await postMail(key, settings, message);
+      await deliver(mails, send, async ({ ids, status, error }) => {
         const change = {
           status,
           error,
@@ -79,16 +69,16 @@ Deno.serve(async (request) => {
 
     if (body?.action !== "status" && body?.action !== "test") return reply(400, { error: "Demande inconnue." });
     if (!(await isAdmin(request))) return reply(403, { error: "Réservé à l'administrateur." });
-    if (body.action === "status") return reply(200, { ready: Boolean(key) });
+    if (body.action === "status") return reply(200, { ready: Boolean(key), problem: await findProblem(key, await loadSettings()) });
 
     if (typeof body.email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) {
       return reply(200, { error: "Cette adresse n'est pas valide." });
     }
     if (isFictional(body.email)) return reply(200, { error: "Cette adresse est fictive, rien ne peut y être envoyé." });
-    if (!key) return reply(200, { error: "La clé Brevo n'est pas encore enregistrée dans Supabase." });
     const settings = await loadSettings();
-    if (!settings.sender_email) return reply(200, { error: "Enregistre d'abord l'adresse de l'expéditeur." });
-    const delivery = await post(key, settings, {
+    const problem = await findProblem(key, settings);
+    if (problem) return reply(200, { error: problem });
+    const delivery = await postMail(key!, settings, {
       to: { email: body.email },
       subject: "Mail d'essai",
       lines: ["Bonjour,", "Les mails de l'application fonctionnent."],
