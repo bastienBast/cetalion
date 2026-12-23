@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { findConflicts, type Lesson, placeLessons } from "./lessons";
+import { conflictSentence, findConflicts, type Lesson, placeLessons } from "./lessons";
 
 let next = 0;
 const lesson = (over: Partial<Lesson>): Lesson => ({
@@ -21,9 +21,27 @@ const reasons = (...lessons: Lesson[]) => findConflicts(lessons).flatMap((item) 
 
 test("signale un formateur, une salle ou une classe pris deux fois", () => {
   expect(reasons(lesson({ trainerId: "t", trainer: "Camille" }), lesson({ trainerId: "t", startsAt: "09:00" }))).toEqual(["Camille"]);
-  expect(reasons(lesson({ room: "B12" }), lesson({ room: " b12 " }))).toEqual(["Salle B12"]);
+  expect(reasons(lesson({ room: "B12" }), lesson({ room: " b12 " }))).toEqual(["la salle B12"]);
   const shared = { id: "c", name: "BTS CG1", session: "s" };
-  expect(reasons(lesson({ classes: [shared] }), lesson({ classes: [shared] }))).toEqual(["BTS CG1"]);
+  expect(reasons(lesson({ classes: [shared] }), lesson({ classes: [shared] }))).toEqual(["la classe BTS CG1"]);
+});
+
+test("explique un conflit par une phrase", () => {
+  const sentence = (a: Partial<Lesson>, b: Partial<Lesson>) => findConflicts([lesson(a), lesson(b)]).map(conflictSentence);
+  const cg1 = { id: "c", name: "BTS CG1", session: "s" };
+  const camille = { trainerId: "t", trainer: "Camille Exemple" };
+  expect(sentence({ ...camille, subject: "Anglais" }, camille)).toEqual([
+    "Camille Exemple a deux cours en même temps lundi 4 janvier, de 8 h à 10 h : Anglais et Droit.",
+  ]);
+  expect(sentence({ room: "B12", subject: "Anglais" }, { room: "B12", startsAt: "08:30" })).toEqual([
+    "La salle B12 est prise par deux cours en même temps lundi 4 janvier : Anglais de 8 h à 10 h et Droit de 8 h 30 à 10 h.",
+  ]);
+  expect(sentence({ classes: [cg1], subject: "Anglais" }, { classes: [cg1] })).toEqual([
+    "La classe BTS CG1 a deux cours en même temps lundi 4 janvier, de 8 h à 10 h : Anglais et Droit.",
+  ]);
+  expect(sentence({ ...camille, room: "B12", classes: [cg1] }, { ...camille, room: "B12", classes: [{ ...cg1, id: "d", name: "BTS GPME1" }] })).toEqual([
+    "Camille Exemple et la salle B12 ont deux cours en même temps lundi 4 janvier, de 8 h à 10 h : Droit (BTS CG1) et Droit (BTS GPME1).",
+  ]);
 });
 
 test("ne signale ni deux séances qui se suivent, ni une séance annulée, ni deux jours différents, ni deux salles vides", () => {

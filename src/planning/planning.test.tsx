@@ -107,6 +107,32 @@ test("ajoute une séance répétée sans les vacances, avec le formateur habitue
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
+test("n'affiche que les conflits des séances visibles", async () => {
+  const dominique = { trainerId: "t2", trainer: "Dominique Modèle", classes: [GPME1], room: "" };
+  vi.mocked(api.loadLessons).mockResolvedValue([
+    lesson({ id: "l1", ...dominique }),
+    lesson({ id: "l2", ...dominique, subject: "Anglais" }),
+    lesson({ id: "l3", date: "2026-12-22" }),
+  ]);
+  openStaff("trainer");
+  expect(await screen.findByRole("button", { name: /Droit/ })).toBeInTheDocument();
+  expect(screen.queryByText(/conflit/)).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Formateur"), "tous");
+  expect(await screen.findByText(/1 conflit sur cette période/)).toBeInTheDocument();
+  expect(screen.getByText(/^Dominique Modèle et la classe BTS GPME1 ont deux cours en même temps lundi 21 décembre/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Classe"), "c1");
+  await waitFor(() => expect(screen.queryByText(/conflit/)).not.toBeInTheDocument());
+});
+
+test("affiche un conflit dont l'autre séance est masquée", async () => {
+  vi.mocked(api.loadLessons).mockResolvedValue([
+    lesson({}),
+    lesson({ id: "l2", trainerId: "t2", subject: "Anglais", classes: [GPME1] }),
+  ]);
+  openStaff("trainer");
+  expect(await screen.findByText(/^La salle B12 est prise par deux cours .* : Droit et Anglais\.$/)).toBeInTheDocument();
+});
+
 test("prévient d'un conflit avant d'enregistrer, et laisse décider", async () => {
   vi.mocked(api.loadLessons).mockResolvedValue([lesson({ seriesId: "s1" })]);
   vi.mocked(api.findBusy).mockResolvedValue([
