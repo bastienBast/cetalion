@@ -54,6 +54,25 @@ Elle utilise la base de test en ligne, qui ne contient que des personnes fictive
 - **Annuler ou supprimer** : une séance annulée reste visible et barrée pour les étudiants, une séance supprimée disparaît.
 - **Conflits** : l'application prévient si le formateur, la salle ou la classe est déjà pris, mais laisse enregistrer.
 
+## Les mails aux étudiants
+
+Un étudiant reçoit un mail quand une note ou un bulletin devient visible dans son espace. Le mail cite la matière, jamais la note.
+
+- **Quand** : environ cinq minutes après la dernière saisie. Tout ce qui est arrivé entre-temps tient dans un seul mail, et une publication annulée dans ce délai n'est pas annoncée.
+- **Une seule fois** : corriger ou republier une note n'envoie rien. Un bulletin rouvert puis republié est annoncé de nouveau.
+- **Réglages** : **Administration > Mails** contient l'activation, l'expéditeur, un mail d'essai et l'adresse de chaque étudiant.
+- **Adresses fictives** : rien n'est jamais envoyé à `example.com`, `example.org`, `example.net`, ni aux domaines en `.example`, `.test`, `.invalid` ou `.localhost`.
+- **En cas de panne ou de limite atteinte** (300 mails par jour avec l'offre gratuite de Brevo) : l'envoi reprend tout seul, pendant trois jours au plus.
+
+Pour une nouvelle base, il faut une fois :
+
+1. Déployer la fonction : `npx supabase functions deploy send-mails`.
+2. Enregistrer la clé API de Brevo dans les [secrets des fonctions Supabase](https://supabase.com/dashboard/project/_/functions/secrets), sous le nom `BREVO_API_KEY`. Elle ne va jamais dans ce dépôt.
+3. Donner l'adresse du projet à la base, dans l'éditeur SQL de Supabase : `select vault.create_secret('https://IDENTIFIANT-DU-PROJET.supabase.co', 'project_url');`
+4. Dans Brevo, valider l'expéditeur ou son domaine, puis remplir **Administration > Mails**.
+
+Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les clés API (**Settings > Security > Authorized IPs**) : les adresses de Supabase changent. Brevo l'active de lui-même après 30 jours sans nouvelle adresse.
+
 ## Vérifier le code
 
 ```
@@ -97,4 +116,5 @@ Cette étape viendra avec la mise en service. Dans Cloudflare, relie ce dépôt 
 | `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
 | `supabase/migrations` | Les tables et les droits d'accès |
 | `supabase/functions/manage-accounts` | La création des comptes et les mots de passe provisoires |
+| `supabase/functions/send-mails` | L'envoi des mails aux étudiants |
 | `supabase/seed.sql`, `supabase/seed-planning.sql` | Les données fictives |
