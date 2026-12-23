@@ -51,8 +51,11 @@ test("change son mot de passe et déconnecte les autres appareils", async ({ bro
   await page.getByLabel("Mot de passe actuel").fill(FIRST);
   await choose(page, "deuxieme-secret");
   await expect(page.getByRole("status")).toHaveText("Ton mot de passe est changé.");
-  await page.reload();
-  await signedIn(page);
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByLabel("Identifiant").fill(login);
+  await page.getByLabel("Mot de passe").fill("deuxieme-secret");
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/mes-notes$/);
 
   const session = await other.evaluate(() => JSON.parse(Object.entries(localStorage).find(([key]) => key.endsWith("-auth-token"))![1]));
   const refreshed = await createClient(status.API_URL, status.ANON_KEY).auth.refreshSession(session);
