@@ -1,12 +1,12 @@
 # Cetalion
 
-Application partagée entre les étudiants et les formateurs. Cette première version gère les comptes et les notes. Les bulletins et le planning viendront ensuite.
+Application partagée entre les étudiants et les formateurs. Elle gère les comptes, les notes, les bulletins et le planning.
 
 | Rôle | Ce qu'il peut faire |
 | --- | --- |
-| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes |
-| Formateur | Créer des évaluations, saisir et publier les notes de ses matières |
-| Étudiant | Voir ses notes publiées et ses moyennes |
+| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes, publier les bulletins, gérer le planning |
+| Formateur | Créer des évaluations, saisir et publier les notes de ses matières, écrire les appréciations, gérer tout le planning |
+| Étudiant | Voir ses notes publiées, ses moyennes, ses bulletins et le planning de sa classe |
 
 Ces droits sont contrôlés par la base de données elle-même, pas seulement par l'affichage.
 
@@ -46,6 +46,14 @@ Elle utilise la base de test en ligne, qui ne contient que des personnes fictive
 | `Could not read package.json` | Le dossier ouvert n'est pas le bon : ouvre celui qui contient `package.json`. |
 | « La connexion a échoué » | Vérifie ta connexion. La base gratuite se met aussi en pause après une semaine sans activité : relance-la depuis [Supabase](https://supabase.com/dashboard). |
 
+## Le planning
+
+- **Étudiant** : « Mon planning » montre la semaine en cours et la suivante. Les flèches, « Aller au » et « Durée » (jusqu'à 12 semaines) donnent accès à toute autre période.
+- **Administrateur et formateurs** : dans « Planning », le **+** d'un jour ajoute une séance, et un clic sur une séance la modifie. Tous les formateurs peuvent modifier toutes les séances.
+- **Répéter** : chaque semaine ou une semaine sur deux, en décochant les vacances et les semaines en entreprise.
+- **Annuler ou supprimer** : une séance annulée reste visible et barrée pour les étudiants, une séance supprimée disparaît.
+- **Conflits** : l'application prévient si le formateur, la salle ou la classe est déjà pris, mais laisse enregistrer.
+
 ## Vérifier le code
 
 ```
@@ -84,7 +92,9 @@ Cette étape viendra avec la mise en service. Dans Cloudflare, relie ce dépôt 
 | Dossier | Contenu |
 | --- | --- |
 | `src/admin`, `src/grades`, `src/student`, `src/auth` | Les écrans de chaque rôle et la connexion |
+| `src/reports` | Les appréciations, les bulletins et leur mise en page PDF |
+| `src/planning` | Le planning des étudiants et de l'équipe |
 | `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
 | `supabase/migrations` | Les tables et les droits d'accès |
 | `supabase/functions/manage-accounts` | La création des comptes et les mots de passe provisoires |
-| `supabase/seed.sql` | Les données fictives |
+| `supabase/seed.sql`, `supabase/seed-planning.sql` | Les données fictives |
