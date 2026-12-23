@@ -43,3 +43,7 @@ jobs:
           printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$API_URL" "${PUBLISHABLE_KEY:-$ANON_KEY}" > .env.local
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Données fictives : l'état de l'écran au moment de l'échec peut s'afficher dans le journal.
+      - name: Montrer l'écran des parcours en échec
+        if: failure()
+        run: find test-results -name error-context.md -exec cat {} +

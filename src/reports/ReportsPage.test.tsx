@@ -12,7 +12,7 @@ vi.mock("./reportsApi");
 vi.mock("./reportPdf");
 
 const grade = (studentId: string, score: number) => ({
-  studentId, courseId: "droit", semester: 1, score, absent: false, maxScore: 20, coefficient: 1, published: true,
+  studentId, courseId: "droit", semester: 1, score, absent: false, exempt: false, maxScore: 20, coefficient: 1, published: true,
 });
 const records: ClassRecords = {
   className: "BTS CG1",

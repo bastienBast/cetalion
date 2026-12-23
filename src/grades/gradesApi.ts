@@ -1,6 +1,7 @@
+import type { GradeValue } from "../lib/gradeInput";
 import { fetchAll, supabase, unwrap } from "../lib/supabase";
 
-export type TaughtCourse = { id: string; className: string; session: string; subject: string };
+export type TaughtCourse = { id: string; classId: string; className: string; session: string; subject: string };
 export type Assessment = {
   id: string;
   title: string;
@@ -9,14 +10,14 @@ export type Assessment = {
   heldOn: string;
   publishedAt: string | null;
 };
-export type StoredGrade = { assessmentId: string; studentId: string; score: number | null; absent: boolean };
+export type StoredGrade = { assessmentId: string; studentId: string } & GradeValue;
 export type GradebookStudent = { id: string; login: string; fullName: string };
 export type Gradebook = { assessments: Assessment[]; students: GradebookStudent[]; grades: StoredGrade[] };
 export type AssessmentInput = { title: string; coefficient: number; maxScore: number; heldOn: string };
 
 /** Les cours que la personne peut noter : tous pour l'administrateur, les siens pour un formateur. */
 export async function listTaughtCourses(profileId: string, isAdmin: boolean): Promise<TaughtCourse[]> {
-  let query = supabase.from("courses").select("id, classes(name, session), subjects(name)");
+  let query = supabase.from("courses").select("id, class_id, classes(name, session), subjects(name)");
   if (!isAdmin) query = query.eq("trainer_id", profileId);
   const rows = unwrap(await query);
   return rows
@@ -25,6 +26,7 @@ export async function listTaughtCourses(profileId: string, isAdmin: boolean): Pr
       const subject = row.subjects as unknown as { name: string };
       return {
         id: row.id as string,
+        classId: row.class_id as string,
         className: schoolClass.name,
         session: schoolClass.session,
         subject: subject.name,
@@ -53,7 +55,7 @@ export async function loadGradebook(courseId: string, semester: number): Promise
       : fetchAll((from, to) =>
           supabase
             .from("grades")
-            .select("assessment_id, student_id, score, absent")
+            .select("assessment_id, student_id, score, absent, exempt")
             .in("assessment_id", ids)
             .order("assessment_id")
             .order("student_id")
@@ -85,6 +87,7 @@ export async function loadGradebook(courseId: string, semester: number): Promise
       studentId: row.student_id,
       score: row.score,
       absent: row.absent,
+      exempt: row.exempt,
     })),
   };
 }
@@ -99,6 +102,7 @@ export async function saveGrades(changes: StoredGrade[]): Promise<void> {
           student_id: change.studentId,
           score: change.score,
           absent: change.absent,
+          exempt: change.exempt,
         })),
       )
       .select("student_id"),

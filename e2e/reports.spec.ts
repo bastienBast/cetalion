@@ -37,10 +37,7 @@ test.describe.configure({ mode: "serial" });
 
 test("le formateur écrit une appréciation", async ({ browser }) => {
   const page = await signIn(browser, "formateur1");
-  const course = page.getByLabel("Classe et matière");
-  await expect(course.locator("option").first()).toBeAttached();
-  const label = (await course.locator("option").allTextContents()).find((text) => text.startsWith("BTS CG1"))!;
-  await course.selectOption({ label });
+  await page.getByRole("combobox", { name: "Classe", exact: true }).selectOption({ label: "BTS CG1 (2026/2028)" });
   await page.getByRole("button", { name: "Appréciations" }).click();
   const field = page.getByLabel(`Appréciation de ${STUDENT}`);
   await field.fill(APPRECIATION);

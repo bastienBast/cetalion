@@ -35,7 +35,7 @@ export async function loadClassRecords(classId: string): Promise<ClassRecords> {
       supabase
         .from("grades")
         .select(
-          "student_id, score, absent, assessments!inner(course_id, semester, coefficient, max_score, published_at, courses!inner(class_id))",
+          "student_id, score, absent, exempt, assessments!inner(course_id, semester, coefficient, max_score, published_at, courses!inner(class_id))",
         )
         .eq("assessments.courses.class_id", classId)
         .order("assessment_id")
@@ -86,6 +86,7 @@ export async function loadClassRecords(classId: string): Promise<ClassRecords> {
         student_id: string;
         score: number | null;
         absent: boolean;
+        exempt: boolean;
         assessments: {
           course_id: string;
           semester: number;
@@ -100,6 +101,7 @@ export async function loadClassRecords(classId: string): Promise<ClassRecords> {
       semester: assessment.semester,
       score: row.score,
       absent: row.absent,
+      exempt: row.exempt,
       maxScore: assessment.max_score,
       coefficient: assessment.coefficient,
       published: assessment.published_at !== null,

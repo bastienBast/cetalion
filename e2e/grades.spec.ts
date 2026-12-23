@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { readSheet } from "read-excel-file/node";
 import writeXlsxFile from "write-excel-file/node";
+import { openCourse } from "./gradebook";
 
 // Données fictives, avec un suffixe pour pouvoir relancer les tests sur la même base.
 const run = Date.now().toString(36).toUpperCase();
@@ -26,7 +27,7 @@ async function signIn(browser: Browser, login: string, password = PASSWORD): Pro
 
 async function openGradebook(page: Page) {
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByLabel("Classe et matière").selectOption({ label: `${className} (2024/2026) · Matière ${run}` });
+  await openCourse(page, `${className} (2024/2026)`, `Matière ${run}`);
 }
 
 test.describe.configure({ mode: "serial" });
@@ -79,7 +80,7 @@ test("le formateur crée une évaluation, colle douze notes et publie", async ({
   await first.focus();
   await first.evaluate((input) => {
     const clipboardData = new DataTransfer();
-    clipboardData.setData("text", ["8,5", "Abs", ...Array(10).fill("6")].join("\r\n"));
+    clipboardData.setData("text", ["8,5", "Abs", "6", "x", ...Array(8).fill("6")].join("\r\n"));
     input.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   });
   await expect(page.locator("td.saving")).toHaveCount(0);
@@ -90,6 +91,13 @@ test("le formateur crée une évaluation, colle douze notes et publie", async ({
   await page.reload();
   await expect(first).toHaveValue("8,5");
   await expect(page.getByLabel("Fictif 02, Dossier")).toHaveValue("Abs");
+  await expect(page.getByLabel("Fictif 04, Dossier")).toHaveValue("Disp.");
+  await expect(page.getByLabel("Fictif 04 dispensé de Dossier")).toBeChecked();
+  await page.getByLabel("Fictif 05 dispensé de Dossier").check();
+  await expect(page.getByLabel("Fictif 05, Dossier")).toHaveValue("Disp.");
+  await expect(page.locator("td.saving")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel("Fictif 05 dispensé de Dossier")).toBeChecked();
 });
 
 test("une coupure de connexion garde la note à l'écran", async ({ browser }) => {
@@ -162,6 +170,7 @@ test("l'administrateur réinitialise un mot de passe et exporte les notes", asyn
   const mine = exported.filter((row) => row[0] === className);
   expect(mine).toHaveLength(24);
   expect(mine.filter((row) => row[6] === "Absent")).toHaveLength(1);
+  expect(mine.filter((row) => row[6] === "Dispensé")).toHaveLength(2);
 
   const student = await signIn(browser, logins[0], password!);
   await expect(student.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();

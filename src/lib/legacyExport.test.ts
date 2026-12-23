@@ -44,6 +44,12 @@ test("signale les colonnes manquantes", () => {
   expect(readExportRows([]).errors).toHaveLength(1);
 });
 
+test("le « x » des anciens fichiers est repris comme une dispense", () => {
+  const { rows, errors } = readExportRows([HEADER, row("E101", "x"), row("E102", "")]);
+  expect(errors).toEqual([]);
+  expect(rows).toMatchObject([{ login: "E101", score: null, absent: false, exempt: true }]);
+});
+
 test("signale les lignes incohérentes avec leur numéro", () => {
   const { errors } = readExportRows([
     HEADER,
@@ -92,8 +98,9 @@ test("un export relu redonne les mêmes évaluations", () => {
     assessmentCoefficient: 2,
   };
   const exported = buildExportRows([
-    { ...source, score: 7.5, absent: false },
-    { ...source, login: "E102", fullName: "Autre", score: null, absent: true, comment: "" },
+    { ...source, score: 7.5, absent: false, exempt: false },
+    { ...source, login: "E102", fullName: "Autre", score: null, absent: true, exempt: false, comment: "" },
+    { ...source, login: "E103", fullName: "Dispensé", score: null, absent: false, exempt: true, comment: "" },
   ], []);
   expect(exported[0].slice(0, 10)).toEqual(HEADER);
   const { rows, errors } = readExportRows(exported);
@@ -105,8 +112,9 @@ test("un export relu redonne les mêmes évaluations", () => {
       maxScore: 10,
       semester: 2,
       grades: [
-        { login: "E101", score: 7.5, absent: false, comment: "Bien" },
-        { login: "E102", score: null, absent: true, comment: "" },
+        { login: "E101", score: 7.5, absent: false, exempt: false, comment: "Bien" },
+        { login: "E102", score: null, absent: true, exempt: false, comment: "" },
+        { login: "E103", score: null, absent: false, exempt: true, comment: "" },
       ],
     },
   ]);
@@ -143,7 +151,7 @@ test("signale deux classes actuelles différentes", () => {
 test("l'export d'un étudiant déplacé, parti ou sans note se relit sans erreur", () => {
   const note = {
     semester: 1, subject: "Droit", subjectCoefficient: 3, maxScore: 20, heldOn: "2026-04-01", comment: "",
-    title: "Contrôle", assessmentCoefficient: 1, absent: false,
+    title: "Contrôle", assessmentCoefficient: 1, absent: false, exempt: false,
   };
   const students = [
     { login: "E101", fullName: "Déplacé", className: "BTS CG2", session: "2026/2028" },

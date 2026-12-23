@@ -44,6 +44,7 @@ export type ClassRecords = {
     semester: number;
     score: number | null;
     absent: boolean;
+    exempt: boolean;
     maxScore: number;
     coefficient: number;
     published: boolean;
@@ -92,6 +93,14 @@ export function buildReports(
       })),
     );
 
+  // Dispensé partout où il aurait été évalué : la matière n'a pas sa place sur son bulletin.
+  const isExempt = (studentId: string, courseId: string) => {
+    const entered = (byCell.get(`${studentId}|${courseId}`) ?? []).filter(
+      (grade) => grade.exempt || grade.absent || grade.score !== null,
+    );
+    return entered.length > 0 && entered.every((grade) => grade.exempt);
+  };
+
   const shown = courses
     .map((course) => ({ course, averages: students.map((student) => subjectAverage(student.id, course.id)).filter(isNumber) }))
     .filter(({ averages }) => averages.length > 0);
@@ -103,7 +112,8 @@ export function buildReports(
   );
 
   const reports = students.map((student): Report => {
-    const subjects = shown.map(({ course, averages }) => ({
+    const own = shown.filter(({ course }) => !isExempt(student.id, course.id));
+    const subjects = own.map(({ course, averages }) => ({
       name: course.subject,
       trainer: course.trainer,
       coefficient: course.coefficient,

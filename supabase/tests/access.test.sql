@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(38);
+select plan(43);
 
 -- Données propres à ce test, annulées à la fin.
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
@@ -101,6 +101,18 @@ select throws_ok(
   $$insert into grades (assessment_id, student_id, score) values (pg_temp.uid(41), pg_temp.uid(6), 10)$$,
   '23514', null, 'pas de note pour un étudiant d''une autre classe');
 select throws_ok(
+  $$update grades set exempt = true where assessment_id = pg_temp.uid(41) and student_id = pg_temp.uid(5)$$,
+  '23514', null, 'une dispense ne garde pas de note');
+select throws_ok(
+  $$update grades set score = null, absent = true, exempt = true where assessment_id = pg_temp.uid(41) and student_id = pg_temp.uid(5)$$,
+  '23514', null, 'une dispense n''est pas une absence');
+select isnt_empty(
+  $$update grades set score = null, exempt = true where assessment_id = pg_temp.uid(41) and student_id = pg_temp.uid(5) returning 1$$,
+  'un formateur dispense un étudiant de son cours');
+select results_eq(
+  $$select old_score, old_exempt, new_score, new_exempt from grade_history where new_exempt$$,
+  $$values (15.00::numeric, false, null::numeric, true)$$, 'l''historique garde la note remplacée par une dispense');
+select throws_ok(
   $$insert into grade_history (assessment_id, student_id) values (pg_temp.uid(41), pg_temp.uid(4))$$,
   '42501', null, 'personne n''écrit dans l''historique');
 select throws_ok(
@@ -124,11 +136,18 @@ create temporary table payload as select jsonb_build_object(
   'assessments', '[{
     "importKey": "k", "className": "Test A", "subject": "Test matière 3", "semester": 1, "title": "Reprise",
     "coefficient": 1, "maxScore": 20, "heldOn": "2026-03-12",
-    "grades": [{"login": "t-e2", "score": 13.5, "absent": false, "comment": "Bien"}]
+    "grades": [
+      {"login": "t-e2", "score": 13.5, "absent": false, "comment": "Bien"},
+      {"login": "t-e1", "score": null, "absent": false, "exempt": true, "comment": ""}
+    ]
   }]'::jsonb
 ) as content;
 select is(
-  import_grades((select content from payload)), '{"grades": 1, "assessments": 1}'::jsonb, 'l''import ajoute la note');
+  import_grades((select content from payload)), '{"grades": 2, "assessments": 1}'::jsonb, 'l''import ajoute les notes');
+select results_eq(
+  $$select p.login, g.exempt from grades g join profiles p on p.id = g.student_id
+    join assessments a on a.id = g.assessment_id where a.title = 'Reprise' order by p.login$$,
+  $$values ('T-E1', true), ('T-E2', false)$$, 'l''import reprend une dispense, et accepte une note sans cette information');
 select is(
   import_grades((select content from payload)), '{"grades": 0, "assessments": 0}'::jsonb,
   'le même import n''ajoute rien la seconde fois');

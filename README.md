@@ -89,6 +89,12 @@ Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les cl�
 - **Renommer une classe** : dans « Administration > Classes et matières », choisis la classe puis « Modifier la classe » (nom et session). Les étudiants, les notes et le planning suivent. Les bulletins déjà publiés gardent l'ancien nom jusqu'à leur nouvelle publication. Un fichier Excel qui porte encore l'ancien nom recréerait l'ancienne classe.
 - **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
 
+## Absences et dispenses
+
+- **Absence** : tape « abs » dans la case. L'étudiant voit « Absent », et la moyenne n'en tient pas compte.
+- **Dispense** : coche « Disp. » à côté de la case, ou tape « disp » ou « x ». L'examen ne compte pas et n'apparaît pas chez l'étudiant. S'il est dispensé de tous les examens notés d'une matière, elle disparaît de son bulletin.
+- **Excel** : la colonne « Note » accepte aussi « Absent », « Dispensé » et « x », à l'import comme à l'export.
+
 ## Supprimer
 
 Une corbeille annonce toujours ce qui sera perdu, et demande de recopier un nom s'il y a quelque chose à perdre. Rien n'est récupérable ensuite : exporte d'abord les notes.
