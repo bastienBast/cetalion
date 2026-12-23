@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 import { ChangePasswordPage } from "./ChangePasswordPage";
@@ -37,7 +37,9 @@ export function SignedIn({ children }: { children: ReactNode }) {
           {profile.roles.includes("student") && <NavLink to="/mes-notes">Mes notes</NavLink>}
           {profile.roles.includes("student") && <NavLink to="/mon-planning">Mon planning</NavLink>}
         </nav>
-        <span className="who">{profile.fullName}</span>
+        <NavLink className="who" to="/mon-compte" aria-label={`Mon compte, ${profile.fullName}`}>
+          <UserRound size={16} aria-hidden /> <span className="label">{profile.fullName}</span>
+        </NavLink>
         <button className="ghost" aria-label="Se déconnecter" onClick={() => void signOut()}>
           <LogOut size={16} aria-hidden /> <span className="label">Se déconnecter</span>
         </button>

@@ -24,15 +24,14 @@ beforeEach(() => {
     notices: [{ studentId: "p2", status: "pending", sentAt: null, error: "Limite atteinte." }],
   });
   vi.mocked(mails.loadProblem).mockResolvedValue({ problem: "L'expéditeur n'est pas encore validé." });
-  vi.mocked(mails.saveStudentEmail).mockResolvedValue();
+  vi.mocked(mails.saveEmail).mockResolvedValue();
   vi.mocked(mails.saveMailSettings).mockResolvedValue();
 });
 
-test("signale ce qui bloque l'envoi et l'état du dernier mail, sans lister les formateurs ni les comptes fermés", async () => {
+test("signale ce qui bloque l'envoi et l'état du dernier mail, sans lister les comptes fermés", async () => {
   render(<MailsTab />);
   expect(await screen.findByText(/pas encore validé/)).toBeInTheDocument();
   expect(screen.getByRole("row", { name: /Alix Fictif/ })).toHaveTextContent("En attente : Limite atteinte.");
-  expect(screen.queryByText("Camille Exemple")).not.toBeInTheDocument();
   expect(screen.queryByText("Compte Fermé")).not.toBeInTheDocument();
 });
 
@@ -42,13 +41,22 @@ test("enregistre une adresse valide, refuse une adresse invalide et permet de la
   await userEvent.type(field, "bo@");
   await userEvent.tab();
   expect(await screen.findByText(/Adresse invalide/)).toBeInTheDocument();
-  expect(mails.saveStudentEmail).not.toHaveBeenCalled();
+  expect(mails.saveEmail).not.toHaveBeenCalled();
   await userEvent.type(field, "ecole.fr");
   await userEvent.tab();
-  expect(mails.saveStudentEmail).toHaveBeenLastCalledWith("p3", "bo@ecole.fr");
+  expect(mails.saveEmail).toHaveBeenLastCalledWith("p3", "bo@ecole.fr");
   await userEvent.clear(screen.getByLabelText("Adresse de Alix Fictif"));
   await userEvent.tab();
-  expect(mails.saveStudentEmail).toHaveBeenLastCalledWith("p2", "");
+  expect(mails.saveEmail).toHaveBeenLastCalledWith("p2", "");
+});
+
+test("un formateur a aussi une adresse, pour retrouver son mot de passe", async () => {
+  render(<MailsTab />);
+  await userEvent.selectOptions(await screen.findByLabelText("Afficher"), "Formateurs et administrateurs");
+  expect(screen.queryByText("Alix Fictif")).not.toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("Adresse de Camille Exemple"), "camille@ecole.fr");
+  await userEvent.tab();
+  expect(mails.saveEmail).toHaveBeenLastCalledWith("p1", "camille@ecole.fr");
 });
 
 test("n'active pas les mails sans expéditeur", async () => {

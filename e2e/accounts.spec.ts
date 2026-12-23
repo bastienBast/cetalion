@@ -101,7 +101,7 @@ test("ferme un compte noté, garde ses notes, puis le rouvre", async ({ browser 
   await page.getByLabel("Classe et matière").selectOption({ label: `${oldClass} (2026/2028) · Droit ${run}` });
   await expect(page.getByLabel(`Déplacé ${run}, Contrôle`)).toHaveValue("11");
 
-  await page.getByRole("link", { name: "Administration" }).click();
+  await page.getByRole("link", { name: "Administration", exact: true }).click();
   await page.getByRole("button", { name: "Comptes" }).click();
   await page.getByLabel("Rechercher").fill(moved);
   await page.getByRole("button", { name: /Comptes fermés/ }).click();

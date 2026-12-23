@@ -6,7 +6,13 @@ export type StudentMail = {
   subjects: string[];
   semesters: number[];
 };
-export type Message = { to: { email: string; name?: string }; subject: string; lines: string[] };
+export type Message = {
+  to: { email: string; name?: string };
+  subject: string;
+  lines: string[];
+  /** Sans précision, le bouton ouvre l'application. */
+  button?: { url: string; label: string };
+};
 /** « retry » : à réessayer. « stop » : le service refuse tout pour l'instant, inutile de continuer. */
 export type Delivery = { result: "sent" } | { result: "retry" | "stop"; error: string };
 export type Outcome = { ids: number[]; status: "sent" | "skipped" | "pending"; error: string | null };
@@ -38,14 +44,14 @@ export function writeMail({ full_name, email, subjects, semesters }: StudentMail
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
 
-export function brevoBody(settings: Settings, { to, subject, lines }: Message) {
+export function brevoBody(settings: Settings, { to, subject, lines, button }: Message) {
   const footer = `Message automatique de ${settings.sender_name}.`;
-  const url = settings.app_url;
+  const { url, label } = button ?? { url: settings.app_url, label: "Ouvrir mon espace" };
   const html = [
     ...lines.map((line) => `<p>${escape(line)}</p>`),
     ...(url
       ? [
-          `<p><a href="${escape(url)}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#b84f1c;color:#ffffff;text-decoration:none">Ouvrir mon espace</a></p>`,
+          `<p><a href="${escape(url)}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#b84f1c;color:#ffffff;text-decoration:none">${escape(label)}</a></p>`,
         ]
       : []),
     `<p style="color:#5b6472;font-size:13px">${escape(footer)}</p>`,
@@ -55,7 +61,7 @@ export function brevoBody(settings: Settings, { to, subject, lines }: Message) {
     to: [to],
     subject,
     htmlContent: `<div style="font:16px/1.5 Arial,sans-serif;color:#16233f">${html}</div>`,
-    textContent: [...lines, ...(url ? [`Ouvrir mon espace : ${url}`] : []), footer].join("\n\n"),
+    textContent: [...lines, ...(url ? [`${label} : ${url}`] : []), footer].join("\n\n"),
   };
 }
 
