@@ -1,0 +1,116 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import * as accounts from "./accountsApi";
+import { AccountsTab } from "./AccountsTab";
+import { ClassesTab } from "./ClassesTab";
+import * as imports from "./importApi";
+import { ImportTab } from "./ImportTab";
+import * as setup from "./setupApi";
+import * as sheet from "./spreadsheet";
+
+vi.mock("./setupApi");
+vi.mock("./accountsApi");
+vi.mock("./importApi");
+vi.mock("./spreadsheet");
+
+const HEADER = ["Classe", "Identifiant", "Nom", "Semestre", "Matière", "Coef.", "Note", "Barème", "Date", "Commentaire"];
+
+beforeEach(() => {
+  vi.mocked(setup.listClasses).mockResolvedValue([{ id: "c1", name: "BTS CG1", session: "2026/2028" }]);
+  vi.mocked(setup.listSubjects).mockResolvedValue([{ id: "m1", name: "Droit" }]);
+  vi.mocked(setup.listCourses).mockResolvedValue([
+    { id: "k1", classId: "c1", subjectId: "m1", subject: "Droit", coefficient: 2, trainerId: null },
+  ]);
+  vi.mocked(accounts.listAccounts).mockResolvedValue([
+    { id: "p1", login: "formateur1", fullName: "Camille Exemple", roles: ["trainer"], classId: null },
+    { id: "p2", login: "E101", fullName: "Étudiant Fictif", roles: ["student"], classId: "c1" },
+  ]);
+});
+
+async function openClass() {
+  render(<ClassesTab />);
+  await userEvent.click(await screen.findByRole("button", { name: /BTS CG1/ }));
+}
+
+test("signale une matière sans formateur et permet d'en choisir un", async () => {
+  await openClass();
+  expect(await screen.findByText("Sans formateur")).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Formateur de Droit"), "p1");
+  expect(setup.updateCourse).toHaveBeenCalledWith("k1", { trainerId: "p1" });
+});
+
+test("refuse un coefficient nul et une matière déjà présente", async () => {
+  await openClass();
+  const form = await screen.findByRole("form", { name: "Ajouter une matière" });
+  await userEvent.type(within(form).getByLabelText("Matière"), "Anglais");
+  await userEvent.clear(within(form).getByLabelText("Coefficient"));
+  await userEvent.type(within(form).getByLabelText("Coefficient"), "0{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent("coefficient");
+  await userEvent.clear(within(form).getByLabelText("Coefficient"));
+  await userEvent.type(within(form).getByLabelText("Coefficient"), "2");
+  await userEvent.clear(within(form).getByLabelText("Matière"));
+  await userEvent.type(within(form).getByLabelText("Matière"), " droit {Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent("existe déjà");
+  expect(setup.addCourse).not.toHaveBeenCalled();
+});
+
+test("crée un compte et montre le mot de passe provisoire une seule fois", async () => {
+  vi.mocked(accounts.createAccounts).mockResolvedValue({
+    created: [{ login: "E102", fullName: "Nouvelle Personne", password: "provisoire12" }],
+    failed: [],
+  });
+  render(<AccountsTab />);
+  await userEvent.type(await screen.findByLabelText("Identifiant"), "E102");
+  await userEvent.type(screen.getByLabelText("Nom complet"), "Nouvelle Personne");
+  await userEvent.selectOptions(screen.getByLabelText("Classe"), "c1");
+  await userEvent.click(screen.getByRole("button", { name: "Créer le compte" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("provisoire12");
+  expect(accounts.createAccounts).toHaveBeenCalledWith([
+    { login: "E102", fullName: "Nouvelle Personne", roles: ["student"], classId: "c1" },
+  ]);
+});
+
+async function upload(rows: unknown[][]) {
+  vi.mocked(sheet.readSheet).mockResolvedValue(rows);
+  render(<ImportTab />);
+  await userEvent.upload(await screen.findByLabelText(/Fichier Excel/), new File(["x"], "notes.xlsx"));
+}
+
+test("l'aperçu bloque un fichier qui contient des erreurs", async () => {
+  await upload([HEADER, ["BTS CG1", "E101", "Étudiant Fictif", "Semestre 1", "Droit", 2, 25, 20, "2026-03-12", ""]]);
+  expect(await screen.findByText(/Ligne 2/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Importer" })).not.toBeInTheDocument();
+});
+
+test("importe en ne créant que les comptes inconnus", async () => {
+  vi.mocked(accounts.createAccounts).mockResolvedValue({
+    created: [{ login: "E102", fullName: "Autre", password: "provisoire12" }],
+    failed: [],
+  });
+  vi.mocked(imports.importGrades).mockResolvedValue({ assessments: 1, grades: 2 });
+  await upload([
+    HEADER,
+    ["BTS CG1", "e101", "Étudiant Fictif", "Semestre 1", "Droit", 2, 12, 20, "2026-03-12", ""],
+    ["BTS CG1", "E102", "Autre", "Semestre 1", "Droit", 2, 14, 20, "2026-03-12", ""],
+  ]);
+  expect(await screen.findByText(/1 nouveau compte/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Importer" }));
+  await waitFor(() => expect(imports.importGrades).toHaveBeenCalled());
+  expect(vi.mocked(accounts.createAccounts).mock.calls[0][0].map((a) => a.login)).toEqual(["E102"]);
+  expect(await screen.findByText(/2 notes ajoutées/)).toBeInTheDocument();
+  expect(screen.getByRole("dialog")).toHaveTextContent("provisoire12");
+});
+
+test("n'importe aucune note si un compte n'a pas pu être créé, et montre les mots de passe créés", async () => {
+  vi.mocked(accounts.createAccounts).mockResolvedValue({
+    created: [{ login: "E102", fullName: "Autre", password: "provisoire12" }],
+    failed: [{ login: "E103", message: "Le serveur n'a pas répondu. Réessaie." }],
+  });
+  await upload([["Classe", "Identifiant", "Nom"], ["BTS CG1", "E102", "Autre"], ["BTS CG1", "E103", "Encore"]]);
+  await userEvent.click(await screen.findByRole("button", { name: "Importer" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("E103");
+  expect(screen.getByRole("dialog")).toHaveTextContent("provisoire12");
+  expect(imports.importGrades).not.toHaveBeenCalled();
+});

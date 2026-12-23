@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "cetalion",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Toutes les adresses ouvrent l'application, qui choisit la page à afficher.
+    "not_found_handling": "single-page-application"
+  }
+}
