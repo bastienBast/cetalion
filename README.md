@@ -76,10 +76,23 @@ Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les cl�
 
 ## Les comptes
 
-- **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon il est **fermé** : la personne ne peut plus se connecter, et ses notes, ses bulletins et son historique restent.
+- **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon tu choisis : **fermer** (la personne ne peut plus se connecter, ses notes et ses bulletins restent) ou **supprimer définitivement**, en recopiant l'identifiant (ses notes, ses bulletins et leur historique sont perdus).
 - **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe et son adresse mail.
 - **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».
 - **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
+
+## Supprimer
+
+Une corbeille annonce toujours ce qui sera perdu, et demande de recopier un nom s'il y a quelque chose à perdre. Rien n'est récupérable ensuite : exporte d'abord les notes.
+
+| Quoi | Où | Ce qui part avec |
+| --- | --- | --- |
+| Classe | Administration > Classes et matières, bouton « Supprimer la classe » | Ses matières, évaluations, notes, bulletins et séances. Les comptes des étudiants et les séances communes à une autre classe restent. |
+| Matière d'une classe | La corbeille de la matière, dans la classe | Ses évaluations, notes et appréciations. Les bulletins publiés gardent leur copie. |
+| Matière | « Toutes les matières », quand aucune classe n'est choisie | Ses séances. Il faut d'abord la retirer des classes. |
+| Compte | Administration > Comptes | Voir ci-dessus |
+| Évaluation | Notes, un clic sur son titre | Ses notes |
+| Séance | Planning, un clic sur la séance | Rien d'autre |
 
 ## Vérifier le code
 

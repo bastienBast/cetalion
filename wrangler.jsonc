@@ -22,5 +22,7 @@
         "key": "sb_publishable_sirxUnfwj4pmt0Lg9wwibw_wxTp7d3e"
       }
     ]
-  }
+  },
+  // Aperçus des branches : la requête quotidienne n'y tourne pas, donc aucune base à appeler.
+  "previews": { "vars": { "DATABASES": [] } }
 }
