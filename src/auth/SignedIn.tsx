@@ -31,10 +31,11 @@ export function SignedIn({ children }: { children: ReactNode }) {
         <nav aria-label="Menu principal">
           {isAdmin && <NavLink to="/admin">Administration</NavLink>}
           {(isAdmin || profile.roles.includes("trainer")) && <NavLink to="/notes">Notes</NavLink>}
+          {isAdmin && <NavLink to="/bulletins">Bulletins</NavLink>}
           {profile.roles.includes("student") && <NavLink to="/mes-notes">Mes notes</NavLink>}
         </nav>
         <span className="who">{profile.fullName}</span>
-        <button className="ghost" onClick={() => void signOut()}>
+        <button className="ghost" aria-label="Se déconnecter" onClick={() => void signOut()}>
           <LogOut size={16} aria-hidden /> <span className="label">Se déconnecter</span>
         </button>
       </header>

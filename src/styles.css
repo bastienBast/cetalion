@@ -27,10 +27,12 @@ main { max-width: 80rem; margin: 0 auto; padding: 1.5rem; }
 .narrow { max-width: 42rem; margin: 0 auto; }
 .brand { color: var(--accent-strong); font-weight: 700; margin: 0; }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button, select, input:not([type="file"]) {
   min-height: 2.5rem; padding: 0.4rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card);
 }
+textarea { width: 100%; min-width: 16rem; padding: 0.4rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; resize: vertical; display: block; }
+textarea:disabled { background: var(--paper); }
 button { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; white-space: nowrap; }
 button:hover:not(:disabled) { border-color: var(--ink); }
 button:disabled { opacity: 0.55; cursor: default; }
@@ -103,6 +105,21 @@ td.average { font-weight: 700; font-variant-numeric: tabular-nums; }
 button.link { border: 0; background: none; padding: 0; min-height: 1.5rem; font-weight: 600; }
 button.pill { min-height: 1.75rem; padding: 0.1rem 0.6rem; border-radius: 1rem; font-size: 0.75rem; margin-top: 0.35rem; }
 button.pill.on { background: var(--good-soft); color: var(--good); border-color: currentColor; }
+
+.comments td { vertical-align: top; }
+.comments th[scope="row"] { min-width: 10rem; vertical-align: top; }
+.comment-field { min-width: 16rem; }
+.comment-field small { min-height: 1.2rem; display: block; }
+.comment-field .failed { color: var(--danger); }
+.status { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.status.published { color: var(--good); }
+.status.changed { color: var(--danger); }
+.row-actions { display: flex; gap: 0.25rem; align-items: center; }
+.school { display: grid; gap: 1rem; max-width: 34rem; }
+.school p { margin: 0; }
+.school button { justify-self: start; }
+iframe.pdf { width: 100%; height: 75dvh; border: 1px solid var(--line); border-radius: 0.5rem; }
+dialog:has(.pdf) { width: min(56rem, calc(100vw - 2rem)); }
 
 dialog { width: min(34rem, calc(100vw - 2rem)); border: 0; border-radius: 0.75rem; padding: 1.25rem; color: inherit; }
 dialog::backdrop { background: rgb(22 35 63 / 45%); }
