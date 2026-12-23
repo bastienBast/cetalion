@@ -10,7 +10,7 @@
     "dev": "vite --open",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "oxlint src e2e supabase/functions",
+    "lint": "oxlint src worker e2e supabase/functions",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "supabase test db",
@@ -44,6 +44,7 @@
     "supabase": "^3.7.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

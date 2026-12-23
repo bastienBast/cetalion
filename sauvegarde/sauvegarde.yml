@@ -1,0 +1,43 @@
+# À placer dans un dépôt PRIVÉ séparé, sous .github/workflows/sauvegarde.yml.
+# Jamais dans cetalion, qui est public : la copie contient les noms, les notes et les comptes.
+name: Sauvegarde
+
+on:
+  schedule:
+    - cron: "23 3 * * 0" # chaque dimanche à 3 h 23 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Vérifier que ce dépôt est privé
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then
+            echo "::error::Ce dépôt n'est pas privé : aucune copie n'est faite."
+            exit 1
+          fi
+      - name: Copier la base
+        run: |
+          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump "$DATABASE_URL" \
+            --data-only --no-owner --no-privileges \
+            --table="public.*" --table=auth.users --table=auth.identities' > cetalion.sql
+      - name: Vérifier que la copie est complète
+        run: |
+          grep -q '^COPY public.grades ' cetalion.sql
+          grep -q '^COPY auth.users ' cetalion.sql
+          grep -q 'PostgreSQL database dump complete' cetalion.sql
+          ls -lh cetalion.sql
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cetalion-${{ github.run_id }}
+          path: cetalion.sql
+          if-no-files-found: error
+          retention-days: 90
