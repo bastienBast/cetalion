@@ -1,3 +1,5 @@
+import { longDay } from "./weeks";
+
 export type LessonClass = { id: string; name: string; session: string };
 export type Lesson = {
   id: string;
@@ -31,14 +33,39 @@ export function findConflicts(lessons: Lesson[]): Conflict[] {
     for (const b of active.slice(index + 1)) {
       if (!overlap(a, b)) continue;
       const reasons = [
-        ...(a.trainerId && a.trainerId === b.trainerId ? [a.trainer ?? "Même formateur"] : []),
-        ...(sameRoom(a, b) ? [`Salle ${a.room.trim()}`] : []),
-        ...a.classes.filter((item) => b.classes.some((other) => other.id === item.id)).map((item) => item.name),
+        ...(a.trainerId && a.trainerId === b.trainerId ? [a.trainer ?? "le même formateur"] : []),
+        ...(sameRoom(a, b) ? [`la salle ${a.room.trim()}`] : []),
+        ...a.classes.filter((item) => b.classes.some((other) => other.id === item.id)).map((item) => `la classe ${item.name}`),
       ];
       if (reasons.length > 0) conflicts.push({ a, b, reasons });
     }
   });
   return conflicts;
+}
+
+/** « 08:30 » devient « 8 h 30 », et « 09:00 » devient « 9 h ». */
+function spokenTime(time: string): string {
+  const [hours, mins] = time.split(":");
+  return `${Number(hours)} h${mins === "00" ? "" : ` ${mins}`}`;
+}
+
+const list = new Intl.ListFormat("fr", { type: "conjunction" });
+
+/** Dit qui ou quoi est pris deux fois, quand, et par quels cours. */
+export function conflictSentence({ a, b, reasons }: Conflict): string {
+  const who = list.format(reasons);
+  const roomOnly = reasons.length === 1 && sameRoom(a, b);
+  const what = roomOnly ? "est prise par deux cours" : `${reasons.length > 1 ? "ont" : "a"} deux cours`;
+  const hours = (lesson: Lesson) => `de ${spokenTime(lesson.startsAt)} à ${spokenTime(lesson.endsAt)}`;
+  // Deux cours de la même matière se distinguent par leurs classes.
+  const name = (lesson: Lesson) =>
+    a.subject === b.subject ? `${lesson.subject} (${lesson.classes.map((item) => item.name).join(" + ")})` : lesson.subject;
+  const sameHours = a.startsAt === b.startsAt && a.endsAt === b.endsAt;
+  const when = `en même temps ${longDay(a.date)}`;
+  const courses = sameHours
+    ? `, ${hours(a)} : ${name(a)} et ${name(b)}`
+    : ` : ${name(a)} ${hours(a)} et ${name(b)} ${hours(b)}`;
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${what} ${when}${courses}.`;
 }
 
 export type Placed = { lesson: Lesson; lane: number; lanes: number };

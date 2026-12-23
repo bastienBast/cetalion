@@ -4,11 +4,10 @@ import { useSession } from "../auth/session";
 import { today } from "../lib/dates";
 import { useLoad } from "../lib/useLoad";
 import { LessonForm } from "./LessonForm";
-import { findConflicts, type Lesson } from "./lessons";
+import { conflictSentence, findConflicts, type Lesson } from "./lessons";
 import { LoadState, ScheduleControls, ScheduleWeeks } from "./ScheduleView";
 import { loadOptions } from "./scheduleApi";
 import { useSchedule } from "./useSchedule";
-import { shortDay } from "./weeks";
 
 const ALL = "tous";
 
@@ -34,6 +33,9 @@ export function SchedulePage() {
       (trainerId === ALL || lesson.trainerId === trainerId) &&
       (classId === ALL || lesson.classes.some((item) => item.id === classId)),
   );
+  // Un conflit concerne la personne dès qu'une des deux séances est affichée, même si l'autre est masquée.
+  const shownIds = new Set(shown?.map((lesson) => lesson.id));
+  const shownConflicts = conflicts.filter(({ a, b }) => shownIds.has(a.id) || shownIds.has(b.id));
   const hidden = (lessons?.length ?? 0) - (shown?.length ?? 0);
 
   return (
@@ -70,15 +72,13 @@ export function SchedulePage() {
       </div>
       {optionsError && <p className="error" role="alert">{optionsError} <button onClick={() => void reloadOptions()}>Réessayer</button></p>}
       {saved && <p className="success" role="status">{saved}</p>}
-      {conflicts.length > 0 && (
+      {shownConflicts.length > 0 && (
         <details className="error conflicts">
-          <summary><AlertTriangle size={16} aria-hidden /> {conflicts.length} {conflicts.length > 1 ? "conflits" : "conflit"} sur cette période</summary>
+          <summary>
+            <AlertTriangle size={16} aria-hidden /> {shownConflicts.length} {shownConflicts.length > 1 ? "conflits" : "conflit"} sur cette période
+          </summary>
           <ul>
-            {conflicts.map(({ a, b, reasons }) => (
-              <li key={`${a.id}-${b.id}`}>
-                {shortDay(a.date)}, {a.subject} ({a.startsAt} – {a.endsAt}) et {b.subject} ({b.startsAt} – {b.endsAt}) : {reasons.join(", ")}
-              </li>
-            ))}
+            {shownConflicts.map((conflict) => <li key={`${conflict.a.id}-${conflict.b.id}`}>{conflictSentence(conflict)}</li>)}
           </ul>
         </details>
       )}
