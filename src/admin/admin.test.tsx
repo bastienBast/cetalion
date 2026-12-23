@@ -185,6 +185,42 @@ test("supprime une classe vide sans rien faire recopier", async () => {
   expect(await screen.findByText("La classe BTS CG1 est supprimée.")).toBeInTheDocument();
 });
 
+test("modifie le nom et la session d'une classe", async () => {
+  await openClass();
+  await userEvent.click(await screen.findByRole("button", { name: "Modifier la classe" }));
+  const dialog = await screen.findByRole("dialog");
+  const name = within(dialog).getByLabelText("Nom de la classe");
+  expect(name).toHaveValue("BTS CG1");
+  await userEvent.clear(name);
+  await userEvent.type(name, " BTS CG06 ");
+  await userEvent.clear(within(dialog).getByLabelText("Session"));
+  await userEvent.type(within(dialog).getByLabelText("Session"), "2027/2029");
+  vi.mocked(setup.listClasses).mockResolvedValue([{ id: "c1", name: "BTS CG06", session: "2027/2029" }]);
+  await userEvent.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+  expect(setup.saveClass).toHaveBeenCalledWith({ id: "c1", name: "BTS CG06", session: "2027/2029" });
+  expect(await screen.findByText("La classe s'appelle maintenant BTS CG06 (2027/2029).")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /BTS CG06/ })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("refuse un nom de classe vide ou déjà pris pour la même session", async () => {
+  vi.mocked(setup.saveClass).mockClear();
+  vi.mocked(setup.listClasses).mockResolvedValue([
+    { id: "c1", name: "BTS CG1", session: "2026/2028" },
+    { id: "c2", name: "BTS GPME1", session: "2026/2028" },
+  ]);
+  await openClass();
+  await userEvent.click(await screen.findByRole("button", { name: "Modifier la classe" }));
+  const dialog = await screen.findByRole("dialog");
+  const name = within(dialog).getByLabelText("Nom de la classe");
+  await userEvent.clear(name);
+  await userEvent.type(name, "  {Enter}");
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Indique le nom");
+  await userEvent.type(name, "bts gpme1{Enter}");
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("porte déjà ce nom");
+  expect(setup.saveClass).not.toHaveBeenCalled();
+});
+
 test("annonce ce que la suppression d'une classe fait perdre", async () => {
   vi.mocked(setup.loadClassUsage).mockResolvedValue({ students: 12, courses: 1, assessments: 2, grades: 24, reports: 0, lessons: 3 });
   await openClass();

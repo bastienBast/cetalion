@@ -86,6 +86,7 @@ Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les cl�
 - **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon tu choisis : **fermer** (la personne ne peut plus se connecter, ses notes et ses bulletins restent) ou **supprimer définitivement**, en recopiant l'identifiant (ses notes, ses bulletins et leur historique sont perdus).
 - **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe et son adresse mail.
 - **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».
+- **Renommer une classe** : dans « Administration > Classes et matières », choisis la classe puis « Modifier la classe » (nom et session). Les étudiants, les notes et le planning suivent. Les bulletins déjà publiés gardent l'ancien nom jusqu'à leur nouvelle publication. Un fichier Excel qui porte encore l'ancien nom recréerait l'ancienne classe.
 - **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
 
 ## Supprimer

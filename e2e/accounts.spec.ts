@@ -111,6 +111,27 @@ test("ferme un compte noté, garde ses notes, puis le rouvre", async ({ browser 
   await expect(back.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
 });
 
+test("renomme une classe sans perdre ses notes, puis remet son nom", async ({ browser }) => {
+  const page = await signIn(browser, "admin", PASSWORD);
+  const renamed = `Renommée ${run}`;
+  const rename = async (from: string, to: string) => {
+    await page.getByRole("button", { name: from }).click();
+    await page.getByRole("button", { name: "Modifier la classe" }).click();
+    const [name, session] = to.split(" · ");
+    await page.getByLabel("Nom de la classe").fill(name);
+    await page.getByRole("dialog").getByLabel("Session").fill(session);
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText(`La classe s'appelle maintenant ${name} (${session}).`)).toBeVisible();
+  };
+  await rename(`${oldClass} 2026/2028`, `${renamed} · 2025/2027`);
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByLabel("Classe et matière").selectOption({ label: `${renamed} (2025/2027) · Droit ${run}` });
+  await expect(page.getByLabel(`Déplacé ${run}, Contrôle`)).toHaveValue("11");
+
+  await page.getByRole("link", { name: "Administration", exact: true }).click();
+  await rename(`${renamed} 2025/2027`, `${oldClass} · 2026/2028`);
+});
+
 test("supprime une classe, une matière et un compte remplis", async ({ browser }) => {
   const page = await signIn(browser, "admin", PASSWORD);
   for (const name of [oldClass, newClass]) {
