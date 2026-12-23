@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useCallback, useState } from "react";
 import { formatGrade } from "../lib/averages";
 import { positiveNumber } from "../lib/numbers";
@@ -6,6 +6,7 @@ import { errorMessage } from "../lib/supabase";
 import { useLoad } from "../lib/useLoad";
 import { type Account, listAccounts } from "./accountsApi";
 import { DeleteClassDialog, DeleteCourseDialog, DeleteSubjectDialog } from "./DeleteSetupDialogs";
+import { EditClassDialog } from "./EditClassDialog";
 import * as api from "./setupApi";
 
 type Run = (action: () => Promise<void>) => Promise<boolean>;
@@ -66,9 +67,10 @@ function CourseRow({ course, trainers, run, onDelete }: {
   );
 }
 
-function ClassDetail({ schoolClass, accounts, onDeleted }: {
+function ClassDetail({ schoolClass, accounts, onEdit, onDeleted }: {
   schoolClass: api.SchoolClass;
   accounts: Account[];
+  onEdit(): void;
   onDeleted(): void;
 }) {
   const { data, error, reload } = useLoad(
@@ -152,7 +154,10 @@ function ClassDetail({ schoolClass, accounts, onDeleted }: {
       </form>
       <h3>{students.length} {students.length > 1 ? "étudiants" : "étudiant"}</h3>
       <p className="hint">{students.map((student) => student.fullName).join(", ") || "Ajoute des étudiants dans Comptes ou par import."}</p>
-      <button className="danger" onClick={() => setDeleting("class")}><Trash2 size={16} aria-hidden /> Supprimer la classe</button>
+      <div className="actions">
+        <button onClick={onEdit}><Pencil size={16} aria-hidden /> Modifier la classe</button>
+        <button className="danger" onClick={() => setDeleting("class")}><Trash2 size={16} aria-hidden /> Supprimer la classe</button>
+      </div>
       {deleting === "class" && (
         <DeleteClassDialog schoolClass={schoolClass} onClose={() => setDeleting(null)} onDeleted={onDeleted} />
       )}
@@ -235,6 +240,7 @@ export function ClassesTab() {
   const [session, setSession] = useState("");
   const [message, setMessage] = useState("");
   const [done, setDone] = useState("");
+  const [editing, setEditing] = useState(false);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -279,6 +285,10 @@ export function ClassesTab() {
           key={selected.id}
           schoolClass={selected}
           accounts={data.accounts}
+          onEdit={() => {
+            setDone("");
+            setEditing(true);
+          }}
           onDeleted={() => {
             setSelectedId(null);
             setDone(`La classe ${selected.name} est supprimée.`);
@@ -287,6 +297,18 @@ export function ClassesTab() {
         />
       ) : (
         <SubjectsCard />
+      )}
+      {selected && editing && (
+        <EditClassDialog
+          schoolClass={selected}
+          classes={data.classes}
+          onClose={() => setEditing(false)}
+          onSaved={(value) => {
+            setEditing(false);
+            setDone(`La classe s'appelle maintenant ${value.name} (${value.session}).`);
+            void reload();
+          }}
+        />
       )}
     </>
   );
