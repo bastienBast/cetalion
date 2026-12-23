@@ -1,10 +1,26 @@
 {
-  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "cetalion",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Toutes les adresses ouvrent l'application, qui choisit la page à afficher.
     "not_found_handling": "single-page-application"
+  },
+  // Chaque jour à 5 h 17 UTC : une requête à chaque base, pour éviter la pause des projets gratuits.
+  "triggers": { "crons": ["17 5 * * *"] },
+  // Les échecs de cette requête restent visibles dans Cloudflare.
+  "observability": { "enabled": true },
+  "vars": {
+    // Adresses et clés publiables, publiques par nature. Jamais de clé secrète ici.
+    "DATABASES": [
+      {
+        "name": "cetalion-test",
+        "url": "https://srckogpvjgtvfburcvpr.supabase.co",
+        "key": "sb_publishable_sirxUnfwj4pmt0Lg9wwibw_wxTp7d3e"
+      }
+    ]
   }
 }

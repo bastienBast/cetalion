@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "worker/**/*.test.ts"],
     setupFiles: ["src/test-setup.ts"],
     mockReset: true,
     env: { VITE_SUPABASE_URL: "http://test.invalid", VITE_SUPABASE_PUBLISHABLE_KEY: "test" },
