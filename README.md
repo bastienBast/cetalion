@@ -62,7 +62,8 @@ Un étudiant reçoit un mail quand une note ou un bulletin devient visible dans 
 - **Une seule fois** : corriger ou republier une note n'envoie rien. Un bulletin rouvert puis republié est annoncé de nouveau.
 - **Réglages** : **Administration > Mails** contient l'activation, l'expéditeur, un mail d'essai et l'adresse de chaque étudiant.
 - **Adresses fictives** : rien n'est jamais envoyé à `example.com`, `example.org`, `example.net`, ni aux domaines en `.example`, `.test`, `.invalid` ou `.localhost`.
-- **En cas de panne ou de limite atteinte** (300 mails par jour avec l'offre gratuite de Brevo) : l'envoi reprend tout seul, pendant trois jours au plus.
+- **Expéditeur non validé dans Brevo** : rien ne part, la raison s'affiche dans l'onglet Mails et les annonces attendent.
+- **En cas de panne ou de limite atteinte** (300 mails par jour avec l'offre gratuite de Brevo) : l'envoi reprend tout seul, pendant quatorze jours au plus.
 
 Pour une nouvelle base, il faut une fois :
 

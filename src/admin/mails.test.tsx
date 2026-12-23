@@ -23,14 +23,14 @@ beforeEach(() => {
     emails: new Map([["p2", "alix@example.com"]]),
     notices: [{ studentId: "p2", status: "pending", sentAt: null, error: "Limite atteinte." }],
   });
-  vi.mocked(mails.isSenderReady).mockResolvedValue(false);
+  vi.mocked(mails.loadProblem).mockResolvedValue({ problem: "L'expéditeur n'est pas encore validé." });
   vi.mocked(mails.saveStudentEmail).mockResolvedValue();
   vi.mocked(mails.saveMailSettings).mockResolvedValue();
 });
 
-test("signale la clé absente et l'état du dernier mail, sans lister les formateurs ni les comptes fermés", async () => {
+test("signale ce qui bloque l'envoi et l'état du dernier mail, sans lister les formateurs ni les comptes fermés", async () => {
   render(<MailsTab />);
-  expect(await screen.findByText(/clé Brevo n'est pas encore/)).toBeInTheDocument();
+  expect(await screen.findByText(/pas encore validé/)).toBeInTheDocument();
   expect(screen.getByRole("row", { name: /Alix Fictif/ })).toHaveTextContent("En attente : Limite atteinte.");
   expect(screen.queryByText("Camille Exemple")).not.toBeInTheDocument();
   expect(screen.queryByText("Compte Fermé")).not.toBeInTheDocument();
