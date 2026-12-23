@@ -84,3 +84,17 @@ test("un compte sans profil ne reste pas bloqué", async () => {
   open("/");
   expect(await screen.findByRole("button", { name: "Réessayer" })).toBeInTheDocument();
 });
+
+test.each([
+  ["la même personne", person({}), "Page étudiant"],
+  ["une autre personne", person({ id: "2", login: "admin", roles: ["admin"] }), "Page administration"],
+])("après une déconnexion, %s arrive sur son accueil", async (_who, next, home) => {
+  vi.mocked(api.loadProfile).mockResolvedValue(person({}));
+  open("/mon-compte");
+  await userEvent.click(await screen.findByRole("button", { name: "Se déconnecter" }));
+  vi.mocked(api.signIn).mockResolvedValue("ok");
+  vi.mocked(api.loadProfile).mockResolvedValue(next);
+  await userEvent.type(await screen.findByLabelText("Identifiant"), next.login);
+  await userEvent.type(screen.getByLabelText("Mot de passe"), "secret{Enter}");
+  expect(await screen.findByText(home)).toBeInTheDocument();
+});
