@@ -5,6 +5,8 @@ import { SessionProvider } from "./auth/SessionProvider";
 import { SignedIn } from "./auth/SignedIn";
 import { HOME, useSession } from "./auth/session";
 import { GradesPage } from "./grades/GradesPage";
+import { MySchedulePage } from "./planning/MySchedulePage";
+import { SchedulePage } from "./planning/SchedulePage";
 import { MyGradesPage } from "./student/MyGradesPage";
 
 function Home() {
@@ -20,6 +22,8 @@ export function App() {
           <Route path="/admin" element={<RequireRole role="admin"><AdminPage /></RequireRole>} />
           <Route path="/notes" element={<RequireRole role="trainer"><GradesPage /></RequireRole>} />
           <Route path="/mes-notes" element={<RequireRole role="student"><MyGradesPage /></RequireRole>} />
+          <Route path="/planning" element={<RequireRole role="trainer"><SchedulePage /></RequireRole>} />
+          <Route path="/mon-planning" element={<RequireRole role="student"><MySchedulePage /></RequireRole>} />
           <Route path="*" element={<Home />} />
         </Routes>
       </SignedIn>

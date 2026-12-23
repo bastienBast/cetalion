@@ -24,17 +24,20 @@ export function SignedIn({ children }: { children: ReactNode }) {
   if (profile.mustChangePassword) return <ChangePasswordPage />;
 
   const isAdmin = profile.roles.includes("admin");
+  const isStaff = isAdmin || profile.roles.includes("trainer");
   return (
     <>
       <header className="topbar">
         <span className="brand">Cetalion</span>
         <nav aria-label="Menu principal">
           {isAdmin && <NavLink to="/admin">Administration</NavLink>}
-          {(isAdmin || profile.roles.includes("trainer")) && <NavLink to="/notes">Notes</NavLink>}
+          {isStaff && <NavLink to="/notes">Notes</NavLink>}
+          {isStaff && <NavLink to="/planning">Planning</NavLink>}
           {profile.roles.includes("student") && <NavLink to="/mes-notes">Mes notes</NavLink>}
+          {profile.roles.includes("student") && <NavLink to="/mon-planning">Mon planning</NavLink>}
         </nav>
         <span className="who">{profile.fullName}</span>
-        <button className="ghost" onClick={() => void signOut()}>
+        <button className="ghost" aria-label="Se déconnecter" onClick={() => void signOut()}>
           <LogOut size={16} aria-hidden /> <span className="label">Se déconnecter</span>
         </button>
       </header>
