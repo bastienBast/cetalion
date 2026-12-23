@@ -73,19 +73,19 @@ Pour une nouvelle base, il faut une fois :
 
 Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les clés API (**Settings > Security > Authorized IPs**) : les adresses de Supabase changent. Brevo l'active de lui-même après 30 jours sans nouvelle adresse.
 
-## Les comptes
-
-- **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon il est **fermé** : la personne ne peut plus se connecter, et ses notes, ses bulletins et son historique restent.
-- **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe et son adresse mail.
-- **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».
-- **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
-
 ## Les mots de passe
 
 - **Changer le sien** : un clic sur son nom, en haut à droite, ouvre « Mon compte ». Il faut connaître son mot de passe actuel. Les autres appareils sont déconnectés.
 - **Mot de passe oublié** : depuis la connexion, la personne donne son identifiant et reçoit un lien par mail. Il est valable une heure et ne sert qu'une fois. L'écran répond toujours la même chose, pour ne pas révéler quels identifiants existent.
 - **Condition** : une adresse doit être enregistrée dans **Administration > Mails**, pour les formateurs et les administrateurs aussi. Sans adresse, l'administrateur réinitialise le mot de passe dans **Administration > Comptes**.
 - **Limites** : trois liens par heure et par compte, cinquante par jour en tout.
+
+## Les comptes
+
+- **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon il est **fermé** : la personne ne peut plus se connecter, et ses notes, ses bulletins et son historique restent.
+- **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe et son adresse mail.
+- **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».
+- **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
 
 ## Vérifier le code
 
