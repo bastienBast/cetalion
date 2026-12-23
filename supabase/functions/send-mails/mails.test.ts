@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { brevoBody, deliver, type Delivery, isFictional, type Outcome, readReply, type StudentMail, writeMail } from "./mails.ts";
+import { brevoBody, deliver, type Delivery, isFictional, type Outcome, readReply, senderProblem, type StudentMail, writeMail } from "./mails.ts";
 
 const mail = (change: Partial<StudentMail> = {}): StudentMail => ({
   notice_ids: [1], full_name: "Alix <b>", email: "alix@ecole.fr", subjects: ["Droit"], semesters: [], ...change,
@@ -28,6 +28,16 @@ test("le contenu HTML est protégé et porte l'expéditeur réglé", () => {
   expect(body.htmlContent).toContain("?a=1&amp;b=2");
   expect(body.textContent).toContain("https://app.fr/?a=1&b=2");
   expect(brevoBody({ ...settings, app_url: "" }, writeMail(mail())).htmlContent).not.toContain("href");
+});
+
+test("n'accepte qu'un expéditeur validé, par son domaine ou par son adresse", () => {
+  const domains = [{ domain_name: "ecole.fr", authenticated: false }, { domain_name: "valide.fr", authenticated: true }];
+  const senders = [{ email: "seul@ecole.fr", active: true }, { email: "inactif@ecole.fr", active: false }];
+  expect(senderProblem("notes@Valide.fr", senders, domains)).toBeNull();
+  expect(senderProblem("Seul@ecole.fr", senders, domains)).toBeNull();
+  for (const email of ["notes@ecole.fr", "inactif@ecole.fr", "notes@sous.valide.fr"]) {
+    expect(senderProblem(email, senders, domains)).toContain("pas encore validé");
+  }
 });
 
 test("distingue un refus isolé d'un blocage général", () => {
