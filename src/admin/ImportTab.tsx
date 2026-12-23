@@ -91,8 +91,8 @@ export function ImportTab() {
     setMessage("");
     setProgress("Préparation du fichier…");
     try {
-      const { rows, studentsWithoutGrade } = await loadExport();
-      await downloadSheet(`Notes_Cetalion_${today()}.xlsx`, "Notes", buildExportRows(rows, studentsWithoutGrade));
+      const { rows, students } = await loadExport();
+      await downloadSheet(`Notes_Cetalion_${today()}.xlsx`, "Notes", buildExportRows(rows, students));
     } catch (error) {
       setMessage(errorMessage(error));
     }
@@ -105,11 +105,11 @@ export function ImportTab() {
         <h2>Importer</h2>
         <p>
           Choisis le fichier « Exporter toutes les notes » de l'ancienne application, ou une simple liste avec les colonnes
-          Classe, Identifiant et Nom. Rien n'est enregistré avant ta confirmation.
+          Classe, Identifiant et Nom. Un fichier exporté d'ici convient aussi. Rien n'est enregistré avant ta confirmation.
         </p>
         <div className="inline">
           <label>
-            Session des classes importées
+            Session, si le fichier ne l'indique pas
             <input value={session} onChange={(event) => setSession(event.target.value)} />
           </label>
           <label>
@@ -145,7 +145,7 @@ export function ImportTab() {
       </section>
       <section className="card">
         <h2>Exporter</h2>
-        <p>Télécharge toutes les notes dans un fichier Excel. Garde-le en lieu sûr : il contient des données personnelles.</p>
+        <p>Télécharge toutes les notes dans un fichier Excel, avec la classe où chacune a été obtenue et la classe actuelle de l'étudiant. Garde-le en lieu sûr : il contient des données personnelles.</p>
         <button disabled={progress !== ""} onClick={() => void exportAll()}>
           <Download size={16} aria-hidden /> Exporter toutes les notes
         </button>

@@ -23,8 +23,8 @@ beforeEach(() => {
     { id: "k1", classId: "c1", subjectId: "m1", subject: "Droit", coefficient: 2, trainerId: null },
   ]);
   vi.mocked(accounts.listAccounts).mockResolvedValue([
-    { id: "p1", login: "formateur1", fullName: "Camille Exemple", roles: ["trainer"], classId: null },
-    { id: "p2", login: "E101", fullName: "Étudiant Fictif", roles: ["student"], classId: "c1" },
+    { id: "p1", login: "formateur1", fullName: "Camille Exemple", roles: ["trainer"], classId: null, closed: false },
+    { id: "p2", login: "E101", fullName: "Étudiant Fictif", roles: ["student"], classId: "c1", closed: false },
   ]);
 });
 
@@ -113,4 +113,51 @@ test("n'importe aucune note si un compte n'a pas pu être créé, et montre les 
   expect(await screen.findByRole("alert")).toHaveTextContent("E103");
   expect(screen.getByRole("dialog")).toHaveTextContent("provisoire12");
   expect(imports.importGrades).not.toHaveBeenCalled();
+});
+
+const NOTHING = { grades: 0, reports: 0, appreciations: 0, courses: 0, lessons: 0, entries: 0 };
+
+test("annonce la suppression définitive d'un compte vide", async () => {
+  vi.mocked(accounts.loadUsage).mockResolvedValue(NOTHING);
+  vi.mocked(accounts.removeAccount).mockResolvedValue("deleted");
+  render(<AccountsTab />);
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer le compte de Étudiant Fictif" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer définitivement" }));
+  expect(accounts.removeAccount).toHaveBeenCalledWith("p2");
+  expect(await screen.findByText("Le compte de Étudiant Fictif est supprimé.")).toBeInTheDocument();
+});
+
+test("ferme un compte qui a des notes, en disant ce qui est conservé", async () => {
+  vi.mocked(accounts.loadUsage).mockResolvedValue({ ...NOTHING, grades: 6, reports: 1 });
+  vi.mocked(accounts.removeAccount).mockResolvedValue("closed");
+  render(<AccountsTab />);
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer le compte de Étudiant Fictif" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByText(/6 notes, 1 bulletin\./)).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Fermer le compte" }));
+  expect(await screen.findByText(/Le compte de Étudiant Fictif est fermé/)).toBeInTheDocument();
+});
+
+test("range les comptes fermés à part et permet de les rouvrir", async () => {
+  vi.mocked(accounts.listAccounts).mockResolvedValue([
+    { id: "p2", login: "E101", fullName: "Étudiant Fictif", roles: ["student"], classId: "c1", closed: false },
+    { id: "p3", login: "E199", fullName: "Ancien Élève", roles: ["student"], classId: null, closed: true },
+  ]);
+  render(<AccountsTab />);
+  await screen.findByText("Étudiant Fictif");
+  expect(screen.queryByText("Ancien Élève")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Comptes fermés (1)" }));
+  await userEvent.click(screen.getByRole("button", { name: "Rouvrir le compte de Ancien Élève" }));
+  expect(accounts.reopenAccount).toHaveBeenCalledWith("p3");
+});
+
+test("signale une matière confiée à un compte fermé", async () => {
+  vi.mocked(setup.listCourses).mockResolvedValue([
+    { id: "k1", classId: "c1", subjectId: "m1", subject: "Droit", coefficient: 2, trainerId: "p1" },
+  ]);
+  vi.mocked(accounts.listAccounts).mockResolvedValue([
+    { id: "p1", login: "formateur1", fullName: "Camille Exemple", roles: ["trainer"], classId: null, closed: true },
+  ]);
+  await openClass();
+  expect(await screen.findByText("Compte fermé")).toBeInTheDocument();
 });

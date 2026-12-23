@@ -13,9 +13,10 @@ vi.mock("./setupApi");
 beforeEach(() => {
   vi.mocked(setup.listClasses).mockResolvedValue([{ id: "c1", name: "BTS CG1", session: "2026/2028" }]);
   vi.mocked(accounts.listAccounts).mockResolvedValue([
-    { id: "p1", login: "formateur1", fullName: "Camille Exemple", roles: ["trainer"], classId: null },
-    { id: "p2", login: "E101", fullName: "Alix Fictif", roles: ["student"], classId: "c1" },
-    { id: "p3", login: "E102", fullName: "Bo Fictif", roles: ["student"], classId: "c1" },
+    { id: "p1", login: "formateur1", fullName: "Camille Exemple", roles: ["trainer"], classId: null, closed: false },
+    { id: "p2", login: "E101", fullName: "Alix Fictif", roles: ["student"], classId: "c1", closed: false },
+    { id: "p4", login: "E099", fullName: "Compte Fermé", roles: ["student"], classId: null, closed: true },
+    { id: "p3", login: "E102", fullName: "Bo Fictif", roles: ["student"], classId: "c1", closed: false },
   ]);
   vi.mocked(mails.loadMailing).mockResolvedValue({
     settings: { enabled: false, senderName: "", senderEmail: "", appUrl: "" },
@@ -27,11 +28,12 @@ beforeEach(() => {
   vi.mocked(mails.saveMailSettings).mockResolvedValue();
 });
 
-test("signale la clé absente et l'état du dernier mail, sans lister les formateurs", async () => {
+test("signale la clé absente et l'état du dernier mail, sans lister les formateurs ni les comptes fermés", async () => {
   render(<MailsTab />);
   expect(await screen.findByText(/clé Brevo n'est pas encore/)).toBeInTheDocument();
   expect(screen.getByRole("row", { name: /Alix Fictif/ })).toHaveTextContent("En attente : Limite atteinte.");
   expect(screen.queryByText("Camille Exemple")).not.toBeInTheDocument();
+  expect(screen.queryByText("Compte Fermé")).not.toBeInTheDocument();
 });
 
 test("enregistre une adresse valide, refuse une adresse invalide et permet de la retirer", async () => {

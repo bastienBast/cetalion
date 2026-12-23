@@ -9,11 +9,10 @@ export async function importGrades(value: {
   courses: ImportedCourse[];
   assessments: ImportedAssessment[];
 }): Promise<{ assessments: number; grades: number }> {
-  const classes = [...new Set(value.students.map((student) => student.className))];
-  return unwrap(await supabase.rpc("import_grades", { payload: { ...value, classes } }));
+  return unwrap(await supabase.rpc("import_grades", { payload: value }));
 }
 
-export async function loadExport(): Promise<{ rows: ExportRow[]; studentsWithoutGrade: ImportedStudent[] }> {
+export async function loadExport(): Promise<{ rows: ExportRow[]; students: ImportedStudent[] }> {
   const [accounts, classes, courses, assessments, grades] = await Promise.all([
     listAccounts(),
     listClasses(),
@@ -35,21 +34,20 @@ export async function loadExport(): Promise<{ rows: ExportRow[]; studentsWithout
         .range(from, to),
     ),
   ]);
-  const className = new Map(classes.map((item) => [item.id, item.name]));
+  const classById = new Map(classes.map((item) => [item.id, item]));
   const courseById = new Map(courses.map((item) => [item.id, item]));
   const assessmentById = new Map(assessments.map((item) => [item.id, item]));
   const accountById = new Map(accounts.map((item) => [item.id, item]));
 
   const rows: ExportRow[] = [];
-  const graded = new Set<string>();
   for (const grade of grades) {
     const assessment = assessmentById.get(grade.assessment_id);
     const course = assessment && courseById.get(assessment.course_id);
     const student = accountById.get(grade.student_id);
     if (!assessment || !course || !student || (grade.score === null && !grade.absent)) continue;
-    graded.add(student.id);
     rows.push({
-      className: className.get(course.classId) ?? "",
+      className: classById.get(course.classId)?.name ?? "",
+      session: classById.get(course.classId)?.session,
       login: student.login,
       fullName: student.fullName,
       semester: assessment.semester,
@@ -71,12 +69,16 @@ export async function loadExport(): Promise<{ rows: ExportRow[]; studentsWithout
       a.semester - b.semester ||
       a.subject.localeCompare(b.subject, "fr"),
   );
-  const studentsWithoutGrade = accounts
-    .filter((account) => account.classId && !graded.has(account.id))
-    .map((account) => ({
-      login: account.login,
-      fullName: account.fullName,
-      className: className.get(account.classId!) ?? "",
-    }));
-  return { rows, studentsWithoutGrade };
+  const students = accounts
+    .filter((account) => account.roles.includes("student"))
+    .map((account) => {
+      const current = account.classId ? classById.get(account.classId) : undefined;
+      return {
+        login: account.login,
+        fullName: account.fullName,
+        className: current?.name ?? null,
+        session: current?.session,
+      };
+    });
+  return { rows, students };
 }

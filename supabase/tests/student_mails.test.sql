@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(27);
 
 -- Données propres à ce test, annulées à la fin.
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
@@ -113,6 +113,17 @@ select isnt_empty(
 update mail_notices set created_at = now() - interval '4 days' where status = 'pending';
 select is_empty('select * from claim_student_mails(10)', 'une annonce trop ancienne n''est plus envoyée');
 select isnt_empty($$select 1 from mail_notices where status = 'expired'$$, 'elle est marquée comme abandonnée');
+
+insert into mail_notices (student_id, class_id, semester) values (pg_temp.uid(4), pg_temp.uid(11), 1);
+select pg_temp.wait();
+select close_account(pg_temp.uid(4));
+select is_empty('select * from student_emails where student_id = pg_temp.uid(4)', 'fermer un compte efface son adresse');
+select is_empty('select * from claim_student_mails(10)', 'un compte fermé ne reçoit plus de mail');
+update profiles set closed_at = now() where id = pg_temp.uid(1);
+set local role authenticated;
+select pg_temp.sign_in(1);
+select is_empty('select * from student_emails', 'un administrateur au compte fermé ne lit plus les adresses');
+reset role;
 
 select * from finish();
 rollback;

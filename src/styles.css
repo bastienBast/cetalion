@@ -71,6 +71,7 @@ h1 + .tabs { margin-bottom: 1.25rem; }
 .tabs button[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 [aria-pressed="true"] small { color: inherit; }
 .search { max-width: 20rem; margin-bottom: 1rem; }
+.toolbar .search { margin-bottom: 0; }
 
 .error, .success, .empty, .preview { border-radius: 0.5rem; padding: 0.75rem 1rem; }
 .error { background: var(--danger-soft); color: var(--danger); }

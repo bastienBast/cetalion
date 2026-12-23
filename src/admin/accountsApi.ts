@@ -1,7 +1,16 @@
 import type { Role } from "../auth/session";
 import { fetchAll, supabase, unwrap } from "../lib/supabase";
 
-export type Account = { id: string; login: string; fullName: string; roles: Role[]; classId: string | null };
+export type Account = { id: string; login: string; fullName: string; roles: Role[]; classId: string | null; closed: boolean };
+/** Ce qui est rattaché à un compte. S'il y a quelque chose, le compte est fermé au lieu d'être effacé. */
+export type AccountUsage = {
+  grades: number;
+  reports: number;
+  appreciations: number;
+  courses: number;
+  lessons: number;
+  entries: number;
+};
 export type NewAccount = { login: string; fullName: string; roles: Role[]; classId?: string };
 export type Credentials = { login: string; fullName: string; password: string };
 export type AccountFailure = { login: string; message: string };
@@ -11,7 +20,7 @@ export async function listAccounts(): Promise<Account[]> {
     fetchAll((from, to) =>
       supabase
         .from("profiles")
-        .select("id, login, full_name, is_admin, is_trainer, is_student")
+        .select("id, login, full_name, is_admin, is_trainer, is_student, closed_at")
         .order("full_name")
         .order("id")
         .range(from, to),
@@ -31,6 +40,7 @@ export async function listAccounts(): Promise<Account[]> {
       ...(row.is_student ? (["student"] as const) : []),
     ],
     classId: classOf.get(row.id) ?? null,
+    closed: row.closed_at !== null,
   }));
 }
 
@@ -71,6 +81,26 @@ export async function resetPassword(account: Account): Promise<Credentials> {
   });
   if (error) throw error;
   return { login: account.login, fullName: account.fullName, password: data.password };
+}
+
+export async function loadUsage(accountId: string): Promise<AccountUsage> {
+  return unwrap(await supabase.rpc("account_usage", { target: accountId }));
+}
+
+/** Efface un compte vide, ferme les autres. Le serveur refait le décompte au moment d'agir. */
+export async function removeAccount(accountId: string): Promise<"deleted" | "closed"> {
+  const { data, error } = await supabase.functions.invoke("manage-accounts", {
+    body: { action: "remove", userId: accountId },
+  });
+  if (error) throw error;
+  return data.outcome;
+}
+
+export async function reopenAccount(accountId: string): Promise<void> {
+  const { error } = await supabase.functions.invoke("manage-accounts", {
+    body: { action: "reopen", userId: accountId },
+  });
+  if (error) throw error;
 }
 
 export async function moveStudent(studentId: string, classId: string): Promise<void> {

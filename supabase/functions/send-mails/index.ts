@@ -30,7 +30,7 @@ async function isAdmin(request: Request): Promise<boolean> {
   const response = await fetch(`${BASE}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: authorization } });
   const user = await response.json().catch(() => null);
   if (!response.ok || !user?.id) return false;
-  const [profile] = await database(`profiles?select=is_admin&id=eq.${encodeURIComponent(user.id)}`);
+  const [profile] = await database(`profiles?select=is_admin&closed_at=is.null&id=eq.${encodeURIComponent(user.id)}`);
   return profile?.is_admin === true;
 }
 

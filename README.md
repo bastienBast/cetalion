@@ -73,6 +73,13 @@ Pour une nouvelle base, il faut une fois :
 
 Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les clés API (**Settings > Security > Authorized IPs**) : les adresses de Supabase changent. Brevo l'active de lui-même après 30 jours sans nouvelle adresse.
 
+## Les comptes
+
+- **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon il est **fermé** : la personne ne peut plus se connecter, et ses notes, ses bulletins et son historique restent.
+- **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe et son adresse mail.
+- **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».
+- **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
+
 ## Vérifier le code
 
 ```
@@ -117,6 +124,6 @@ Le guide pas à pas est dans [docs/mise-en-ligne.md](docs/mise-en-ligne.md). Une
 | `worker` | La requête quotidienne qui évite la mise en pause de la base |
 | `sauvegarde` | La copie hebdomadaire et la restauration |
 | `supabase/migrations` | Les tables et les droits d'accès |
-| `supabase/functions/manage-accounts` | La création des comptes et les mots de passe provisoires |
+| `supabase/functions/manage-accounts` | La création, la fermeture et la suppression des comptes, les mots de passe provisoires |
 | `supabase/functions/send-mails` | L'envoi des mails aux étudiants |
 | `supabase/seed.sql`, `supabase/seed-planning.sql` | Les données fictives |

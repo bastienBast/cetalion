@@ -132,7 +132,7 @@ export function MailsTab() {
   const { data, error } = useLoad(
     useCallback(async () => {
       const [mailing, accounts, classes] = await Promise.all([api.loadMailing(), listAccounts(), listClasses()]);
-      return { ...mailing, classes, students: accounts.filter((account) => account.roles.includes("student")) };
+      return { ...mailing, classes, students: accounts.filter((account) => account.roles.includes("student") && !account.closed) };
     }, []),
   );
   const [classId, setClassId] = useState("");

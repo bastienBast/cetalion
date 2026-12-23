@@ -94,7 +94,7 @@ test("un export relu redonne les mêmes évaluations", () => {
   const exported = buildExportRows([
     { ...source, score: 7.5, absent: false },
     { ...source, login: "E102", fullName: "Autre", score: null, absent: true, comment: "" },
-  ]);
+  ], []);
   expect(exported[0].slice(0, 10)).toEqual(HEADER);
   const { rows, errors } = readExportRows(exported);
   expect(errors).toEqual([]);
@@ -109,5 +109,56 @@ test("un export relu redonne les mêmes évaluations", () => {
         { login: "E102", score: null, absent: true, comment: "" },
       ],
     },
+  ]);
+});
+
+const EXTENDED = [...HEADER, "Évaluation", "Coef. évaluation", "Session", "Classe actuelle", "Session actuelle"];
+const extended = (login: string, className: string, session: string, current: string | null, over: Record<number, unknown> = {}) => [
+  ...row(login, 12, { 0: className, ...over }), "Contrôle", 1, session, current, current && "2026/2028",
+];
+
+test("un étudiant qui a changé de classe est relu avec sa classe actuelle", () => {
+  const { students, courses, rows, errors } = readExportRows([
+    EXTENDED,
+    extended("E101", "BTS CG1", "2024/2026", "BTS CG1"),
+    extended("E101", "BTS CG1", "2026/2028", "BTS CG1", { 5: 3 }),
+    extended("E102", "BTS CG1", "2024/2026", null),
+  ]);
+  expect(errors).toEqual([]);
+  expect(students).toEqual([
+    { login: "E101", fullName: "Élève E101", className: "BTS CG1", session: "2026/2028" },
+    { login: "E102", fullName: "Élève E102", className: null },
+  ]);
+  expect(courses.map((course) => [course.session, course.coefficient])).toEqual([["2024/2026", 4], ["2026/2028", 3]]);
+  expect(groupAssessments(rows).map((item) => [item.session, item.grades.length])).toEqual([["2024/2026", 2], ["2026/2028", 1]]);
+});
+
+test("signale deux classes actuelles différentes", () => {
+  const { errors } = readExportRows([
+    EXTENDED, extended("E101", "BTS CG1", "2024/2026", "BTS CG1"), extended("E101", "BTS CG1", "2024/2026", "BTS CG2"),
+  ]);
+  expect(errors).toEqual([{ line: 3, message: "L'étudiant E101 a deux classes actuelles différentes." }]);
+});
+
+test("l'export d'un étudiant déplacé, parti ou sans note se relit sans erreur", () => {
+  const note = {
+    semester: 1, subject: "Droit", subjectCoefficient: 3, maxScore: 20, heldOn: "2026-04-01", comment: "",
+    title: "Contrôle", assessmentCoefficient: 1, absent: false,
+  };
+  const students = [
+    { login: "E101", fullName: "Déplacé", className: "BTS CG2", session: "2026/2028" },
+    { login: "E102", fullName: "Parti", className: null },
+    { login: "E103", fullName: "Sans note", className: "BTS CG1", session: "2026/2028" },
+  ];
+  const exported = buildExportRows([
+    { ...note, className: "BTS CG1", session: "2026/2028", login: "E101", fullName: "Déplacé", score: 11 },
+    { ...note, className: "BTS CG2", session: "2026/2028", login: "E101", fullName: "Déplacé", score: 14 },
+    { ...note, className: "BTS CG1", session: "2026/2028", login: "E102", fullName: "Parti", score: 9 },
+  ], students);
+  const result = readExportRows(exported);
+  expect(result.errors).toEqual([]);
+  expect(result.students).toEqual(students);
+  expect(result.rows.map((item) => [item.className, item.session, item.score])).toEqual([
+    ["BTS CG1", "2026/2028", 11], ["BTS CG2", "2026/2028", 14], ["BTS CG1", "2026/2028", 9],
   ]);
 });
