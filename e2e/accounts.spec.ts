@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { readSheet } from "read-excel-file/node";
 import writeXlsxFile from "write-excel-file/node";
+import { openCourse } from "./gradebook";
 
 // Données fictives, avec un suffixe pour pouvoir relancer les tests sur la même base.
 const run = Date.now().toString(36).toUpperCase();
@@ -98,8 +99,7 @@ test("ferme un compte noté, garde ses notes, puis le rouvre", async ({ browser 
   await expect(refused.getByRole("alert")).toBeVisible();
 
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("combobox", { name: "Classe", exact: true }).selectOption({ label: `${oldClass} (2026/2028)` });
-  await page.getByRole("combobox", { name: "Matière", exact: true }).selectOption({ label: `Droit ${run}` });
+  await openCourse(page, `${oldClass} (2026/2028)`, `Droit ${run}`);
   await expect(page.getByLabel(`Déplacé ${run}, Contrôle`)).toHaveValue("11");
 
   await page.getByRole("link", { name: "Administration", exact: true }).click();
@@ -126,8 +126,7 @@ test("renomme une classe sans perdre ses notes, puis remet son nom", async ({ br
   };
   await rename(`${oldClass} 2026/2028`, `${renamed} · 2025/2027`);
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("combobox", { name: "Classe", exact: true }).selectOption({ label: `${renamed} (2025/2027)` });
-  await page.getByRole("combobox", { name: "Matière", exact: true }).selectOption({ label: `Droit ${run}` });
+  await openCourse(page, `${renamed} (2025/2027)`, `Droit ${run}`);
   await expect(page.getByLabel(`Déplacé ${run}, Contrôle`)).toHaveValue("11");
 
   await page.getByRole("link", { name: "Administration", exact: true }).click();

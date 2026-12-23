@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { readSheet } from "read-excel-file/node";
 import writeXlsxFile from "write-excel-file/node";
+import { openCourse } from "./gradebook";
 
 // Données fictives, avec un suffixe pour pouvoir relancer les tests sur la même base.
 const run = Date.now().toString(36).toUpperCase();
@@ -26,8 +27,7 @@ async function signIn(browser: Browser, login: string, password = PASSWORD): Pro
 
 async function openGradebook(page: Page) {
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("combobox", { name: "Classe", exact: true }).selectOption({ label: `${className} (2024/2026)` });
-  await page.getByRole("combobox", { name: "Matière", exact: true }).selectOption({ label: `Matière ${run}` });
+  await openCourse(page, `${className} (2024/2026)`, `Matière ${run}`);
 }
 
 test.describe.configure({ mode: "serial" });
