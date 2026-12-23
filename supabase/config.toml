@@ -29,3 +29,7 @@ verify_jwt = false
 # La base l'appelle chaque minute, sans session. Les actions de l'administrateur sont vérifiées par la fonction.
 [functions.send-mails]
 verify_jwt = false
+
+# « Mot de passe oublié » : appelée avant la connexion.
+[functions.reset-password]
+verify_jwt = false

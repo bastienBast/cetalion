@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from "react-router";
 import { AdminPage } from "./admin/AdminPage";
+import { AccountPage } from "./auth/AccountPage";
+import { ForgotPasswordPage } from "./auth/ForgotPasswordPage";
 import { RequireRole } from "./auth/RequireRole";
+import { ResetPasswordPage } from "./auth/ResetPasswordPage";
 import { SessionProvider } from "./auth/SessionProvider";
 import { SignedIn } from "./auth/SignedIn";
 import { HOME, useSession } from "./auth/session";
@@ -15,20 +18,31 @@ function Home() {
   return role ? <Navigate to={HOME[role]} replace /> : <p>Ton compte n'a encore aucun rôle. Préviens l'administrateur.</p>;
 }
 
+function Application() {
+  return (
+    <SignedIn>
+      <Routes>
+        <Route path="/admin" element={<RequireRole role="admin"><AdminPage /></RequireRole>} />
+        <Route path="/notes" element={<RequireRole role="trainer"><GradesPage /></RequireRole>} />
+        <Route path="/bulletins" element={<RequireRole role="admin"><ReportsPage /></RequireRole>} />
+        <Route path="/mes-notes" element={<RequireRole role="student"><MyGradesPage /></RequireRole>} />
+        <Route path="/planning" element={<RequireRole role="trainer"><SchedulePage /></RequireRole>} />
+        <Route path="/mon-planning" element={<RequireRole role="student"><MySchedulePage /></RequireRole>} />
+        <Route path="/mon-compte" element={<AccountPage />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+    </SignedIn>
+  );
+}
+
 export function App() {
   return (
     <SessionProvider>
-      <SignedIn>
-        <Routes>
-          <Route path="/admin" element={<RequireRole role="admin"><AdminPage /></RequireRole>} />
-          <Route path="/notes" element={<RequireRole role="trainer"><GradesPage /></RequireRole>} />
-          <Route path="/bulletins" element={<RequireRole role="admin"><ReportsPage /></RequireRole>} />
-          <Route path="/mes-notes" element={<RequireRole role="student"><MyGradesPage /></RequireRole>} />
-          <Route path="/planning" element={<RequireRole role="trainer"><SchedulePage /></RequireRole>} />
-          <Route path="/mon-planning" element={<RequireRole role="student"><MySchedulePage /></RequireRole>} />
-          <Route path="*" element={<Home />} />
-        </Routes>
-      </SignedIn>
+      <Routes>
+        <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+        <Route path="/nouveau-mot-de-passe" element={<ResetPasswordPage />} />
+        <Route path="*" element={<Application />} />
+      </Routes>
     </SessionProvider>
   );
 }

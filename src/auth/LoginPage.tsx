@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { signIn } from "./authApi";
 import { useSession } from "./session";
 
@@ -48,7 +49,7 @@ export function LoginPage() {
         </label>
         {message && <p className="error" role="alert">{message}</p>}
         <button className="primary" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
-        <p className="hint">Mot de passe oublié ? Demande à l'administrateur de le réinitialiser.</p>
+        <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
       </form>
     </main>
   );

@@ -66,7 +66,7 @@ Un étudiant reçoit un mail quand une note ou un bulletin devient visible dans 
 
 Pour une nouvelle base, il faut une fois :
 
-1. Déployer la fonction : `npx supabase functions deploy send-mails`.
+1. Déployer les fonctions : `npx supabase functions deploy send-mails reset-password`.
 2. Enregistrer la clé API de Brevo dans les [secrets des fonctions Supabase](https://supabase.com/dashboard/project/_/functions/secrets), sous le nom `BREVO_API_KEY`. Elle ne va jamais dans ce dépôt.
 3. Donner l'adresse du projet à la base, dans l'éditeur SQL de Supabase : `select vault.create_secret('https://IDENTIFIANT-DU-PROJET.supabase.co', 'project_url');`
 4. Dans Brevo, valider l'expéditeur ou son domaine, puis remplir **Administration > Mails**.
@@ -79,6 +79,13 @@ Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les cl�
 - **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe et son adresse mail.
 - **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».
 - **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
+
+## Les mots de passe
+
+- **Changer le sien** : un clic sur son nom, en haut à droite, ouvre « Mon compte ». Il faut connaître son mot de passe actuel. Les autres appareils sont déconnectés.
+- **Mot de passe oublié** : depuis la connexion, la personne donne son identifiant et reçoit un lien par mail. Il est valable une heure et ne sert qu'une fois. L'écran répond toujours la même chose, pour ne pas révéler quels identifiants existent.
+- **Condition** : une adresse doit être enregistrée dans **Administration > Mails**, pour les formateurs et les administrateurs aussi. Sans adresse, l'administrateur réinitialise le mot de passe dans **Administration > Comptes**.
+- **Limites** : trois liens par heure et par compte, cinquante par jour en tout.
 
 ## Vérifier le code
 
@@ -126,4 +133,5 @@ Le guide pas à pas est dans [docs/mise-en-ligne.md](docs/mise-en-ligne.md). Une
 | `supabase/migrations` | Les tables et les droits d'accès |
 | `supabase/functions/manage-accounts` | La création, la fermeture et la suppression des comptes, les mots de passe provisoires |
 | `supabase/functions/send-mails` | L'envoi des mails aux étudiants |
+| `supabase/functions/reset-password` | Le lien de « Mot de passe oublié » |
 | `supabase/seed.sql`, `supabase/seed-planning.sql` | Les données fictives |

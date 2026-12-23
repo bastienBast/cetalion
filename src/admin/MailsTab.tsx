@@ -7,6 +7,7 @@ import * as api from "./mailsApi";
 import { listClasses } from "./setupApi";
 
 type Message = { ok: boolean; text: string } | null;
+const STAFF = "equipe";
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function Notice({ message }: { message: Message }) {
@@ -52,6 +53,9 @@ function SettingsForm({ settings }: { settings: api.MailSettings }) {
         L'étudiant reçoit un mail quand une note ou un bulletin devient visible dans son espace. Le mail ne donne jamais la note. Il part
         environ cinq minutes après la dernière saisie, pour regrouper les nouveautés.
       </p>
+      <p className="hint">
+        Le lien de « Mot de passe oublié » utilise aussi cet expéditeur et cette adresse d'application, même si la case est décochée.
+      </p>
       <label className="check"><input type="checkbox" name="enabled" defaultChecked={settings.enabled} /> Prévenir les étudiants par mail</label>
       <label>Nom de l'expéditeur<input name="senderName" maxLength={70} defaultValue={settings.senderName} /></label>
       <label>Adresse de l'expéditeur<input name="senderEmail" type="email" defaultValue={settings.senderEmail} /></label>
@@ -94,7 +98,7 @@ function TestForm() {
   );
 }
 
-function EmailField({ student, saved }: { student: Account; saved: string }) {
+function EmailField({ account, saved }: { account: Account; saved: string }) {
   const [stored, setStored] = useState(saved);
   const [text, setText] = useState(saved);
   const [message, setMessage] = useState("");
@@ -105,7 +109,7 @@ function EmailField({ student, saved }: { student: Account; saved: string }) {
     if (email && !EMAIL.test(email)) return setMessage("Adresse invalide, non enregistrée.");
     setMessage("Enregistrement…");
     try {
-      await api.saveStudentEmail(student.id, email);
+      await api.saveEmail(account.id, email);
       setStored(email);
       setMessage("Enregistré");
     } catch (reason) {
@@ -117,7 +121,7 @@ function EmailField({ student, saved }: { student: Account; saved: string }) {
     <>
       <input
         type="email"
-        aria-label={`Adresse de ${student.fullName}`}
+        aria-label={`Adresse de ${account.fullName}`}
         autoComplete="off"
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -132,27 +136,33 @@ export function MailsTab() {
   const { data, error } = useLoad(
     useCallback(async () => {
       const [mailing, accounts, classes] = await Promise.all([api.loadMailing(), listAccounts(), listClasses()]);
-      return { ...mailing, classes, students: accounts.filter((account) => account.roles.includes("student") && !account.closed) };
+      return { ...mailing, classes, accounts: accounts.filter((account) => !account.closed) };
     }, []),
   );
-  const [classId, setClassId] = useState("");
+  const [group, setGroup] = useState("");
 
   if (!data) return error ? <p className="error" role="alert">{error}</p> : <p role="status">Chargement…</p>;
-  const shown = data.students.filter((student) => !classId || student.classId === classId);
+  const shown = data.accounts.filter((account) =>
+    group === STAFF ? account.roles.some((role) => role !== "student") : !group || account.classId === group,
+  );
   return (
     <>
       <SettingsForm settings={data.settings} />
       <TestForm />
-      <h2>Adresses des étudiants</h2>
+      <h2>Adresses mail</h2>
       <div className="toolbar">
         <label>
-          Classe
-          <select value={classId} onChange={(event) => setClassId(event.target.value)}>
-            <option value="">Toutes</option>
+          Afficher
+          <select value={group} onChange={(event) => setGroup(event.target.value)}>
+            <option value="">Tous les comptes</option>
+            <option value={STAFF}>Formateurs et administrateurs</option>
             {data.classes.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.session})</option>)}
           </select>
         </label>
-        <p className="hint">Une adresse s'enregistre dès que tu quittes la case. Sans adresse, l'étudiant ne reçoit rien.</p>
+        <p className="hint">
+          Une adresse s'enregistre dès que tu quittes la case. Elle sert aux nouveautés des étudiants, et à tous en cas de mot de passe
+          oublié. Pense à la tienne.
+        </p>
       </div>
       <div className="table-scroll">
         <table>
@@ -160,12 +170,12 @@ export function MailsTab() {
             <tr><th scope="col">Nom</th><th scope="col">Identifiant</th><th scope="col">Adresse mail</th><th scope="col">Dernier mail</th></tr>
           </thead>
           <tbody>
-            {shown.map((student) => (
-              <tr key={student.id}>
-                <th scope="row">{student.fullName}</th>
-                <td>{student.login}</td>
-                <td><EmailField student={student} saved={data.emails.get(student.id) ?? ""} /></td>
-                <td><small>{describe(data.notices.find((notice) => notice.studentId === student.id))}</small></td>
+            {shown.map((account) => (
+              <tr key={account.id}>
+                <th scope="row">{account.fullName}</th>
+                <td>{account.login}</td>
+                <td><EmailField account={account} saved={data.emails.get(account.id) ?? ""} /></td>
+                <td><small>{describe(data.notices.find((notice) => notice.studentId === account.id))}</small></td>
               </tr>
             ))}
           </tbody>

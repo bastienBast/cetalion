@@ -34,13 +34,13 @@ export async function saveMailSettings({ enabled, senderName, senderEmail, appUr
   unwrap(await supabase.from("mail_settings").update(row).eq("only_row", true).select("enabled").single());
 }
 
-/** Une adresse vide retire l'étudiant des envois. */
-export async function saveStudentEmail(studentId: string, email: string): Promise<void> {
+/** Une adresse vide retire le compte des envois. */
+export async function saveEmail(accountId: string, email: string): Promise<void> {
   const table = supabase.from("student_emails");
   unwrap(
     email
-      ? await table.upsert({ student_id: studentId, email }).select("student_id")
-      : await table.delete().eq("student_id", studentId).select("student_id"),
+      ? await table.upsert({ student_id: accountId, email }).select("student_id")
+      : await table.delete().eq("student_id", accountId).select("student_id"),
   );
 }
 

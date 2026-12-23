@@ -47,6 +47,26 @@ export async function changePassword(password: string): Promise<"ok" | "same" | 
   return marked.error ? "failed" : "ok";
 }
 
+/** Vérifie le mot de passe actuel, puis le remplace. Supabase ferme les autres sessions du compte. */
+export async function replacePassword(login: string, current: string, password: string) {
+  const checked = await signIn(login, current);
+  if (checked !== "ok") return checked;
+  return changePassword(password);
+}
+
+/** Demande un lien par mail. La réponse est la même que le compte existe ou non. */
+export async function requestResetLink(login: string): Promise<boolean> {
+  const { error } = await supabase.functions.invoke("reset-password", { body: { login } });
+  return !error;
+}
+
+/** Ouvre la session du compte avec le jeton reçu par mail, valable une seule fois. */
+export async function openResetLink(token: string): Promise<"ok" | "expired" | "failed"> {
+  const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: "recovery" });
+  if (!error) return "ok";
+  return error.status === 403 ? "expired" : "failed";
+}
+
 /** Prévient quand la session s'ouvre, se ferme ou expire. */
 export function onSessionChange(listener: () => void): () => void {
   const { data } = supabase.auth.onAuthStateChange((event) => {
