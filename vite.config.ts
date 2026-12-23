@@ -2,6 +2,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Cloudflare construit « main » avec la vraie base (.env.en-ligne). Partout ailleurs, aperçus
+  // des branches et ordinateurs compris, l'application garde la base de test (.env).
+  mode: process.env.WORKERS_CI_BRANCH === "main" ? "en-ligne" : undefined,
   plugins: [react()],
   test: {
     environment: "jsdom",

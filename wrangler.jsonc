@@ -20,6 +20,11 @@
         "name": "cetalion-test",
         "url": "https://srckogpvjgtvfburcvpr.supabase.co",
         "key": "sb_publishable_sirxUnfwj4pmt0Lg9wwibw_wxTp7d3e"
+      },
+      {
+        "name": "cetalion",
+        "url": "https://esllyhrykpaxhicvwifz.supabase.co",
+        "key": "sb_publishable_eLr-AOi4Ov0SCZsCZiC3wA_-up5Xely"
       }
     ]
   },

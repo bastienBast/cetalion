@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env.*
+!.env.en-ligne
 *.xlsx
 *.xls
 *.csv
