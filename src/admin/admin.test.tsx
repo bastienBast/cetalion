@@ -161,3 +161,46 @@ test("signale une matière confiée à un compte fermé", async () => {
   await openClass();
   expect(await screen.findByText("Compte fermé")).toBeInTheDocument();
 });
+
+test("efface un compte noté seulement après avoir recopié son identifiant", async () => {
+  vi.mocked(accounts.loadUsage).mockResolvedValue({ ...NOTHING, grades: 6, reports: 1 });
+  render(<AccountsTab />);
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer le compte de Étudiant Fictif" }));
+  const dialog = await screen.findByRole("dialog");
+  const button = within(dialog).getByRole("button", { name: "Supprimer définitivement" });
+  await userEvent.type(await within(dialog).findByLabelText(/écris « E101 »/), "E10");
+  expect(button).toBeDisabled();
+  await userEvent.type(within(dialog).getByLabelText(/écris « E101 »/), "1");
+  await userEvent.click(button);
+  expect(accounts.eraseAccount).toHaveBeenCalledWith("p2");
+  expect(await screen.findByText("Le compte de Étudiant Fictif est supprimé.")).toBeInTheDocument();
+});
+
+test("supprime une classe vide sans rien faire recopier", async () => {
+  vi.mocked(setup.loadClassUsage).mockResolvedValue({ students: 0, courses: 0, assessments: 0, grades: 0, reports: 0, lessons: 0 });
+  await openClass();
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer la classe" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer définitivement" }));
+  expect(setup.deleteClass).toHaveBeenCalledWith("c1");
+  expect(await screen.findByText("La classe BTS CG1 est supprimée.")).toBeInTheDocument();
+});
+
+test("annonce ce que la suppression d'une classe fait perdre", async () => {
+  vi.mocked(setup.loadClassUsage).mockResolvedValue({ students: 12, courses: 1, assessments: 2, grades: 24, reports: 0, lessons: 3 });
+  await openClass();
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer la classe" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByText(/1 matière, 2 évaluations, 24 notes, 3 séances au planning/)).toBeInTheDocument();
+  expect(dialog).toHaveTextContent("Les comptes de ses 12 étudiants restent, sans classe.");
+  expect(within(dialog).getByRole("button", { name: "Supprimer définitivement" })).toBeDisabled();
+});
+
+test("ne propose de supprimer que les matières sans classe", async () => {
+  vi.mocked(setup.listSubjects).mockResolvedValue([{ id: "m1", name: "Droit" }, { id: "m2", name: "Essai" }]);
+  vi.mocked(setup.countSubjectLessons).mockResolvedValue(0);
+  render(<ClassesTab />);
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer la matière Essai" }));
+  expect(screen.queryByRole("button", { name: "Supprimer la matière Droit" })).not.toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("button", { name: "Supprimer définitivement" }));
+  expect(setup.deleteSubject).toHaveBeenCalledWith("m2");
+});

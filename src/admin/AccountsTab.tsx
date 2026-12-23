@@ -187,7 +187,7 @@ export function AccountsTab() {
                       <KeyRound size={16} aria-hidden /> Réinitialiser
                     </button>
                   )}
-                  {!account.closed && account.id !== ownId && (
+                  {account.id !== ownId && (
                     <button
                       className="ghost icon"
                       disabled={busy}

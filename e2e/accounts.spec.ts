@@ -110,3 +110,48 @@ test("ferme un compte noté, garde ses notes, puis le rouvre", async ({ browser 
   const back = await signIn(browser, moved, password);
   await expect(back.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
 });
+
+test("supprime une classe, une matière et un compte remplis", async ({ browser }) => {
+  const page = await signIn(browser, "admin", PASSWORD);
+  for (const name of [oldClass, newClass]) {
+    await page.getByRole("button", { name: `${name} 2026/2028` }).click();
+    await page.getByRole("button", { name: "Supprimer la classe" }).click();
+    await expect(page.getByRole("dialog")).toContainText("1 matière, 1 évaluation, 1 note");
+    // La première suppression retire la note obtenue avant le changement de classe, la seconde l'autre.
+    await page.getByLabel(/Pour effacer définitivement/).fill(name);
+    await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+    await expect(page.getByText(`La classe ${name} est supprimée.`)).toBeVisible();
+    await expect(page.getByRole("button", { name: `${name} 2026/2028` })).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: `Supprimer la matière Droit ${run}` }).click();
+  await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await expect(page.getByRole("rowheader", { name: `Droit ${run}` })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Comptes" }).click();
+  await page.getByLabel("Rechercher").fill(moved);
+  await page.getByRole("button", { name: `Supprimer le compte de Déplacé ${run}` }).click();
+  await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await expect(page.getByText(`Le compte de Déplacé ${run} est supprimé.`)).toBeVisible();
+});
+
+test("efface un compte noté après confirmation", async ({ browser }) => {
+  const file = join(await mkdtemp(join(tmpdir(), "cetalion-")), "notes.xlsx");
+  const [login, className] = [`N${run}`, `Effacé ${run}`];
+  await writeXlsxFile([HEADER, [
+    className, login, `Noté ${run}`, "Semestre 1", `Éco ${run}`, 2, 12, 20, "2026-10-05", "", "Contrôle", 1, "2026/2028", className, "2026/2028",
+  ]], { sheet: "Notes" }).toFile(file);
+  const page = await signIn(browser, "admin", PASSWORD);
+  await page.getByRole("button", { name: "Import et export" }).click();
+  await page.getByLabel(/Fichier Excel/).setInputFiles(file);
+  await page.getByRole("button", { name: "Importer", exact: true }).click();
+  await page.getByRole("button", { name: "J'ai noté" }).click();
+  await page.getByRole("button", { name: "Comptes" }).click();
+  await page.getByLabel("Rechercher").fill(login);
+  await page.getByRole("button", { name: `Supprimer le compte de Noté ${run}` }).click();
+  await expect(page.getByRole("dialog")).toContainText("Sera perdu : 1 note.");
+  await expect(page.getByRole("button", { name: "Supprimer définitivement" })).toBeDisabled();
+  await page.getByLabel(/Pour effacer définitivement/).fill(login);
+  await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await expect(page.getByText(`Le compte de Noté ${run} est supprimé.`)).toBeVisible();
+  await expect(page.getByRole("cell", { name: login })).toHaveCount(0);
+});
