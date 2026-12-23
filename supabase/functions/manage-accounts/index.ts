@@ -87,6 +87,16 @@ Deno.serve(async (request) => {
     return reply(200, { outcome: "closed" });
   }
 
+  // Efface le compte avec ses notes et ses bulletins. L'écran a fait confirmer cette perte.
+  if (body?.action === "erase" && typeof body.userId === "string") {
+    if (body.userId === caller.user.id) return reply(400, { error: "Tu ne peux pas supprimer ton propre compte." });
+    const erased = await admin.rpc("erase_account_data", { target: body.userId });
+    if (erased.error) return reply(500, { error: "Le compte n'a pas pu être supprimé." });
+    const { error } = await admin.auth.admin.deleteUser(body.userId);
+    if (error) return reply(500, { error: "Les données sont effacées, mais pas encore le compte. Réessaie." });
+    return reply(200, { outcome: "deleted" });
+  }
+
   if (body?.action === "reopen" && typeof body.userId === "string") {
     const { error } = await admin.auth.admin.updateUserById(body.userId, { ban_duration: "none" });
     if (error) return reply(500, { error: "Le compte n'a pas pu être rouvert." });

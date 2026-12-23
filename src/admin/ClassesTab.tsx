@@ -5,13 +5,18 @@ import { positiveNumber } from "../lib/numbers";
 import { errorMessage } from "../lib/supabase";
 import { useLoad } from "../lib/useLoad";
 import { type Account, listAccounts } from "./accountsApi";
+import { DeleteClassDialog, DeleteCourseDialog, DeleteSubjectDialog } from "./DeleteSetupDialogs";
 import * as api from "./setupApi";
 
 type Run = (action: () => Promise<void>) => Promise<boolean>;
 
-function CourseRow({ course, trainers, run }: { course: api.Course; trainers: Account[]; run: Run }) {
+function CourseRow({ course, trainers, run, onDelete }: {
+  course: api.Course;
+  trainers: Account[];
+  run: Run;
+  onDelete(): void;
+}) {
   const [coefficient, setCoefficient] = useState(formatGrade(course.coefficient));
-  const [confirming, setConfirming] = useState(false);
   const current = trainers.find((trainer) => trainer.id === course.trainerId);
 
   function saveCoefficient() {
@@ -53,21 +58,19 @@ function CourseRow({ course, trainers, run }: { course: api.Course; trainers: Ac
         {current?.closed && <span className="warning">Compte fermé</span>}
       </td>
       <td>
-        {confirming ? (
-          <button className="danger" onClick={() => void run(() => api.deleteCourse(course.id)).then(() => setConfirming(false))}>
-            Confirmer
-          </button>
-        ) : (
-          <button className="ghost icon" aria-label={`Retirer ${course.subject}`} onClick={() => setConfirming(true)}>
-            <Trash2 size={16} aria-hidden />
-          </button>
-        )}
+        <button className="ghost icon" aria-label={`Retirer ${course.subject}`} onClick={onDelete}>
+          <Trash2 size={16} aria-hidden />
+        </button>
       </td>
     </tr>
   );
 }
 
-function ClassDetail({ schoolClass, accounts }: { schoolClass: api.SchoolClass; accounts: Account[] }) {
+function ClassDetail({ schoolClass, accounts, onDeleted }: {
+  schoolClass: api.SchoolClass;
+  accounts: Account[];
+  onDeleted(): void;
+}) {
   const { data, error, reload } = useLoad(
     useCallback(async () => {
       const [courses, subjects] = await Promise.all([api.listCourses(schoolClass.id), api.listSubjects()]);
@@ -78,6 +81,7 @@ function ClassDetail({ schoolClass, accounts }: { schoolClass: api.SchoolClass; 
   const [coefficient, setCoefficient] = useState("1");
   const [trainerId, setTrainerId] = useState("");
   const [message, setMessage] = useState("");
+  const [deleting, setDeleting] = useState<api.Course | "class" | null>(null);
   const trainers = accounts.filter((account) => account.roles.includes("trainer"));
   const students = accounts.filter((account) => account.classId === schoolClass.id);
 
@@ -120,7 +124,9 @@ function ClassDetail({ schoolClass, accounts }: { schoolClass: api.SchoolClass; 
           <table>
             <thead><tr><th scope="col">Matière</th><th scope="col">Coef.</th><th scope="col">Formateur</th><th /></tr></thead>
             <tbody>
-              {data.courses.map((course) => <CourseRow key={course.id} course={course} trainers={trainers} run={run} />)}
+              {data.courses.map((course) => (
+                <CourseRow key={course.id} course={course} trainers={trainers} run={run} onDelete={() => setDeleting(course)} />
+              ))}
             </tbody>
           </table>
         </div>
@@ -146,6 +152,73 @@ function ClassDetail({ schoolClass, accounts }: { schoolClass: api.SchoolClass; 
       </form>
       <h3>{students.length} {students.length > 1 ? "étudiants" : "étudiant"}</h3>
       <p className="hint">{students.map((student) => student.fullName).join(", ") || "Ajoute des étudiants dans Comptes ou par import."}</p>
+      <button className="danger" onClick={() => setDeleting("class")}><Trash2 size={16} aria-hidden /> Supprimer la classe</button>
+      {deleting === "class" && (
+        <DeleteClassDialog schoolClass={schoolClass} onClose={() => setDeleting(null)} onDeleted={onDeleted} />
+      )}
+      {deleting !== null && deleting !== "class" && (
+        <DeleteCourseDialog
+          course={deleting}
+          className={schoolClass.name}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            void reload();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+/** Les matières communes à toutes les classes, proposées aussi au planning. */
+function SubjectsCard() {
+  const { data, error, reload } = useLoad(
+    useCallback(async () => {
+      const [subjects, courses, classes] = await Promise.all([api.listSubjects(), api.listCourses(), api.listClasses()]);
+      return subjects.map((subject) => ({
+        ...subject,
+        classes: classes.filter((item) => courses.some((course) => course.subjectId === subject.id && course.classId === item.id)),
+      }));
+    }, []),
+  );
+  const [deleting, setDeleting] = useState<api.Subject | null>(null);
+  if (error) return <p className="error" role="alert">{error}</p>;
+  if (!data || data.length === 0) return null;
+  return (
+    <section className="card">
+      <h2>Toutes les matières</h2>
+      <p className="hint">Une matière se supprime ici quand plus aucune classe ne l'utilise.</p>
+      <div className="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Matière</th><th scope="col">Classes</th><th /></tr></thead>
+          <tbody>
+            {data.map((subject) => (
+              <tr key={subject.id}>
+                <th scope="row">{subject.name}</th>
+                <td>{subject.classes.map((item) => `${item.name} (${item.session})`).join(", ") || "Aucune"}</td>
+                <td>
+                  {subject.classes.length === 0 && (
+                    <button className="ghost icon" aria-label={`Supprimer la matière ${subject.name}`} onClick={() => setDeleting(subject)}>
+                      <Trash2 size={16} aria-hidden />
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {deleting && (
+        <DeleteSubjectDialog
+          subject={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            void reload();
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -161,10 +234,12 @@ export function ClassesTab() {
   const [name, setName] = useState("");
   const [session, setSession] = useState("");
   const [message, setMessage] = useState("");
+  const [done, setDone] = useState("");
 
   async function add(event: FormEvent) {
     event.preventDefault();
     setMessage("");
+    setDone("");
     try {
       await api.saveClass({ name: name.trim(), session: session.trim() });
       setName("");
@@ -179,9 +254,10 @@ export function ClassesTab() {
   return (
     <>
       {message && <p className="error" role="alert">{message}</p>}
+      {done && <p className="success" role="status">{done}</p>}
       <div className="chips">
         {data.classes.map((item) => (
-          <button key={item.id} aria-pressed={item.id === selectedId} onClick={() => setSelectedId(item.id)}>
+          <button key={item.id} aria-pressed={item.id === selectedId} onClick={() => setSelectedId(item.id === selectedId ? null : item.id)}>
             {item.name} <small>{item.session}</small>
           </button>
         ))}
@@ -198,7 +274,20 @@ export function ClassesTab() {
         </label>
         <button>Ajouter la classe</button>
       </form>
-      {selected && <ClassDetail key={selected.id} schoolClass={selected} accounts={data.accounts} />}
+      {selected ? (
+        <ClassDetail
+          key={selected.id}
+          schoolClass={selected}
+          accounts={data.accounts}
+          onDeleted={() => {
+            setSelectedId(null);
+            setDone(`La classe ${selected.name} est supprimée.`);
+            void reload();
+          }}
+        />
+      ) : (
+        <SubjectsCard />
+      )}
     </>
   );
 }
