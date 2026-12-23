@@ -22,21 +22,34 @@ Aucune de ces étapes ne demande de carte bancaire.
    | Commande de construction | `npm run build` |
    | Commande de déploiement | `npx wrangler deploy` |
 
-Le site s'ouvre à une adresse en `.workers.dev`. Il utilise la base de test : **n'y entre aucun vrai nom ni aucune vraie note**.
+Le site s'ouvre à une adresse en `.workers.dev` et à [cetalion-formation.fr](https://cetalion-formation.fr). Il utilise la vraie base. Les aperçus des branches et `npm run dev` gardent la base de test : **n'y entre aucun vrai nom ni aucune vraie note**.
 
-Chaque jour, il envoie aussi une requête à la base pour éviter la mise en pause. Un échec apparaît dans Cloudflare, dans les journaux du projet `cetalion`.
+Chaque jour, il envoie aussi une requête aux deux bases pour éviter la mise en pause. Un échec apparaît dans Cloudflare, dans les journaux du projet `cetalion`.
 
-## 2. Passer à la base réelle
+## 2. La vraie base
 
-La base réelle est un second projet Supabase, à Paris, séparé de `cetalion-test`.
+La vraie base est le projet Supabase `cetalion`, à Paris, séparé de `cetalion-test`. Son adresse est dans `.env.en-ligne`, que Cloudflare lit seulement pour construire `main`.
 
-1. Crée le projet, applique `supabase/migrations`, déploie la fonction `manage-accounts` et crée le premier compte administrateur.
+**À chaque nouvelle migration ou fonction**, applique le changement aux deux projets, sinon le site en ligne ne correspond plus à sa base.
+
+Pour repartir d'une base neuve :
+
+1. Crée le projet, applique `supabase/migrations` et déploie les fonctions.
 2. Dans Supabase, **Authentication > Sign In / Providers** : désactive **Allow new users to sign up**. Laisse la connexion par e-mail activée, car l'application l'utilise.
-3. Dans Cloudflare, projet `cetalion`, **Settings > Build** : ajoute les variables de construction `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` de la base réelle. Sans elles, le site garde la base de test.
-4. Dans `wrangler.jsonc`, ajoute la base réelle à la liste `DATABASES`, pour la requête quotidienne.
-5. Pour les mails, suis la liste « Pour une nouvelle base » du [README](../README.md#les-mails-aux-étudiants).
+3. Dans **Authentication > Users**, crée l'utilisateur `admin@comptes.cetalion.invalid` avec ton mot de passe et **Auto Confirm User** coché. Puis, dans l'éditeur SQL :
 
-`npm run dev` continue d'utiliser la base de test sur ton ordinateur.
+   ```sql
+   insert into public.profiles (id, login, full_name, is_admin, must_change_password)
+   select id, 'admin', 'TON NOM', true, false from auth.users where email = 'admin@comptes.cetalion.invalid';
+   ```
+
+   L'identifiant de connexion est alors `admin`.
+4. Pour les mails, suis la liste « Pour une nouvelle base » du [README](../README.md#les-mails-aux-étudiants).
+5. Mets sa nouvelle adresse et sa clé publiable dans `.env.en-ligne` et dans la liste `DATABASES` de `wrangler.jsonc`.
+
+### Revenir en arrière
+
+Dans Cloudflare, projet `cetalion`, onglet **Deployments** : choisis la version précédente, puis **Rollback**. Aucune base n'est modifiée. La prochaine fusion dans `main` remet le site à jour : si le problème vient du code, annule d'abord la pull request.
 
 ## 3. Sauvegarder chaque semaine
 
