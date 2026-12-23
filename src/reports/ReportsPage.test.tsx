@@ -18,7 +18,7 @@ const records: ClassRecords = {
   className: "BTS CG1",
   session: "2026/2028",
   school: { name: "CFA Exemple", address: "", postalCity: "", signingCity: "", email: "", phone: "", legal: "" },
-  students: [{ id: "a", fullName: "Alix" }, { id: "b", fullName: "Bo" }, { id: "c", fullName: "Cléo" }],
+  students: [{ id: "a", fullName: "Alix", enrolled: true }, { id: "b", fullName: "Bo", enrolled: true }, { id: "c", fullName: "Cléo", enrolled: true }],
   courses: [{ id: "droit", subject: "Droit", coefficient: 1, trainer: null }],
   grades: [grade("a", 12), grade("b", 8)],
   appreciations: [{ studentId: "a", courseId: "droit", semester: 1, comment: "Bien" }],

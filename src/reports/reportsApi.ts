@@ -29,7 +29,7 @@ export async function loadClassRecords(classId: string): Promise<ClassRecords> {
   const [school, schoolClass, enrolments, courses, grades, appreciations] = await Promise.all([
     loadSchool(),
     supabase.from("classes").select("name, session").eq("id", classId).single(),
-    supabase.from("enrolments").select("profiles(id, full_name)").eq("class_id", classId),
+    supabase.from("enrolments").select("student_id").eq("class_id", classId),
     supabase.from("courses").select("id, coefficient, subjects(name), profiles!trainer_id(full_name)").eq("class_id", classId),
     fetchAll<unknown>((from, to) =>
       supabase
@@ -54,12 +54,17 @@ export async function loadClassRecords(classId: string): Promise<ClassRecords> {
     ),
   ]);
   const { name, session } = unwrap(schoolClass);
+  // Un étudiant noté ici reste dans les bulletins de la classe après l'avoir quittée.
+  const enrolled = new Set(unwrap(enrolments).map((row) => row.student_id as string));
+  const studentIds = [...new Set([...enrolled, ...(grades as { student_id: string }[]).map((row) => row.student_id)])];
+  const students =
+    studentIds.length === 0 ? [] : unwrap(await supabase.from("profiles").select("id, full_name").in("id", studentIds));
   return {
     className: name,
     session,
     school,
-    students: (unwrap(enrolments) as unknown as { profiles: { id: string; full_name: string } }[])
-      .map(({ profiles }) => ({ id: profiles.id, fullName: profiles.full_name }))
+    students: students
+      .map((row) => ({ id: row.id as string, fullName: row.full_name as string, enrolled: enrolled.has(row.id) }))
       .sort((a, b) => a.fullName.localeCompare(b.fullName, "fr")),
     courses: (
       unwrap(courses) as unknown as {

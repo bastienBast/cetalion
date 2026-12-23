@@ -124,7 +124,7 @@ function ClassReports({ classId, semester }: { classId: string; semester: number
           </thead>
           <tbody>
             {built.reports.map((report) => {
-              const { studentId, content, missing } = report;
+              const { studentId, content, missing, enrolled } = report;
               const status = statusOf(report);
               const card = data.cards.get(studentId);
               const published = status === "published" || status === "changed";
@@ -132,6 +132,7 @@ function ClassReports({ classId, semester }: { classId: string; semester: number
                 <tr key={studentId}>
                   <th scope="row">
                     {content.studentName}
+                    {!enrolled && <small>A quitté la classe</small>}
                     {missing.length > 0 && <small>Sans appréciation : {missing.join(", ")}</small>}
                   </th>
                   <td className="average">{formatScore(content.average)}</td>

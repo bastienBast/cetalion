@@ -50,7 +50,7 @@ export function LessonForm({ lesson, defaults, options, rooms, onDone, onClose }
   function chooseSubject(id: string) {
     setSubjectId(id);
     const usualTrainer = options.taught.find((item) => item.subjectId === id && classIds.includes(item.classId))?.trainerId;
-    if (usualTrainer) setTrainerId(usualTrainer);
+    if (options.trainers.some((item) => item.id === usualTrainer && item.active)) setTrainerId(usualTrainer!);
   }
 
   async function run(action: () => Promise<string | null>) {

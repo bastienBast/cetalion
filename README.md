@@ -54,6 +54,13 @@ Elle utilise la base de test en ligne, qui ne contient que des personnes fictive
 - **Annuler ou supprimer** : une séance annulée reste visible et barrée pour les étudiants, une séance supprimée disparaît.
 - **Conflits** : l'application prévient si le formateur, la salle ou la classe est déjà pris, mais laisse enregistrer.
 
+## Les comptes
+
+- **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon il est **fermé** : la personne ne peut plus se connecter, et ses notes, ses bulletins et son historique restent.
+- **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe.
+- **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».
+- **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
+
 ## Vérifier le code
 
 ```
@@ -96,5 +103,5 @@ Cette étape viendra avec la mise en service. Dans Cloudflare, relie ce dépôt 
 | `src/planning` | Le planning des étudiants et de l'équipe |
 | `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
 | `supabase/migrations` | Les tables et les droits d'accès |
-| `supabase/functions/manage-accounts` | La création des comptes et les mots de passe provisoires |
+| `supabase/functions/manage-accounts` | La création, la fermeture et la suppression des comptes, les mots de passe provisoires |
 | `supabase/seed.sql`, `supabase/seed-planning.sql` | Les données fictives |

@@ -12,6 +12,7 @@ type Run = (action: () => Promise<void>) => Promise<boolean>;
 function CourseRow({ course, trainers, run }: { course: api.Course; trainers: Account[]; run: Run }) {
   const [coefficient, setCoefficient] = useState(formatGrade(course.coefficient));
   const [confirming, setConfirming] = useState(false);
+  const current = trainers.find((trainer) => trainer.id === course.trainerId);
 
   function saveCoefficient() {
     const value = positiveNumber(coefficient);
@@ -44,9 +45,12 @@ function CourseRow({ course, trainers, run }: { course: api.Course; trainers: Ac
           }}
         >
           <option value="">Choisir…</option>
-          {trainers.map((trainer) => <option key={trainer.id} value={trainer.id}>{trainer.fullName}</option>)}
+          {trainers
+            .filter((trainer) => !trainer.closed || trainer === current)
+            .map((trainer) => <option key={trainer.id} value={trainer.id}>{trainer.fullName}</option>)}
         </select>
         {!course.trainerId && <span className="warning">Sans formateur</span>}
+        {current?.closed && <span className="warning">Compte fermé</span>}
       </td>
       <td>
         {confirming ? (
@@ -135,7 +139,7 @@ function ClassDetail({ schoolClass, accounts }: { schoolClass: api.SchoolClass; 
           Formateur
           <select value={trainerId} onChange={(event) => setTrainerId(event.target.value)}>
             <option value="">Plus tard</option>
-            {trainers.map((trainer) => <option key={trainer.id} value={trainer.id}>{trainer.fullName}</option>)}
+            {trainers.filter((trainer) => !trainer.closed).map((trainer) => <option key={trainer.id} value={trainer.id}>{trainer.fullName}</option>)}
           </select>
         </label>
         <button>Ajouter</button>

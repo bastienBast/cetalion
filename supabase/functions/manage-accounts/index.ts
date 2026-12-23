@@ -52,8 +52,8 @@ Deno.serve(async (request) => {
   const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: caller } = await admin.auth.getUser(token);
   if (!caller.user) return reply(401, { error: "Connexion requise." });
-  const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", caller.user.id).maybeSingle();
-  if (!profile?.is_admin) return reply(403, { error: "Réservé à l'administrateur." });
+  const { data: profile } = await admin.from("profiles").select("is_admin, closed_at").eq("id", caller.user.id).maybeSingle();
+  if (!profile?.is_admin || profile.closed_at) return reply(403, { error: "Réservé à l'administrateur." });
 
   const body = await request.json().catch(() => null);
 
@@ -67,6 +67,32 @@ Deno.serve(async (request) => {
     const { error } = await admin.auth.admin.updateUserById(body.userId, { password });
     if (error) return reply(500, { error: "Le mot de passe n'a pas pu être réinitialisé." });
     return reply(200, { login: target.login, password });
+  }
+
+  if (body?.action === "remove" && typeof body.userId === "string") {
+    // Interdire son propre compte garantit aussi qu'il reste toujours un administrateur.
+    if (body.userId === caller.user.id) return reply(400, { error: "Tu ne peux pas supprimer ton propre compte." });
+    const usage = await admin.rpc("account_usage", { target: body.userId });
+    if (usage.error) return reply(500, { error: "Le compte n'a pas pu être supprimé." });
+    if (Object.values(usage.data as Record<string, number>).every((count) => count === 0)) {
+      const { error } = await admin.auth.admin.deleteUser(body.userId);
+      if (error) return reply(500, { error: "Le compte n'a pas pu être supprimé." });
+      return reply(200, { outcome: "deleted" });
+    }
+    // Les droits tombent d'abord : le blocage de la connexion ne ferme pas une session déjà ouverte.
+    const closed = await admin.rpc("close_account", { target: body.userId });
+    if (closed.error) return reply(500, { error: "Le compte n'a pas pu être fermé." });
+    const { error } = await admin.auth.admin.updateUserById(body.userId, { ban_duration: "876000h" });
+    if (error) return reply(500, { error: "Le compte est fermé, mais sa connexion n'a pas pu être bloquée. Réessaie." });
+    return reply(200, { outcome: "closed" });
+  }
+
+  if (body?.action === "reopen" && typeof body.userId === "string") {
+    const { error } = await admin.auth.admin.updateUserById(body.userId, { ban_duration: "none" });
+    if (error) return reply(500, { error: "Le compte n'a pas pu être rouvert." });
+    const opened = await admin.from("profiles").update({ closed_at: null }).eq("id", body.userId);
+    if (opened.error) return reply(500, { error: "Le compte n'a pas pu être rouvert." });
+    return reply(200, { outcome: "reopened" });
   }
 
   if (body?.action === "create" && Array.isArray(body.accounts)) {
@@ -85,7 +111,7 @@ Deno.serve(async (request) => {
         const known = error.code === "email_exists";
         results.push({
           login: account.login,
-          error: known ? "Cet identifiant existe déjà." : "Le compte n'a pas pu être créé.",
+          error: known ? "Cet identifiant existe déjà, peut-être parmi les comptes fermés." : "Le compte n'a pas pu être créé.",
         });
         continue;
       }

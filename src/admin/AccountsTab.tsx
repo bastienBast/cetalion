@@ -1,10 +1,11 @@
-import { KeyRound } from "lucide-react";
-import { type FormEvent, useCallback, useState } from "react";
-import type { Role } from "../auth/session";
+import { KeyRound, Trash2 } from "lucide-react";
+import { type FormEvent, useCallback, useContext, useState } from "react";
+import { type Role, SessionContext } from "../auth/session";
 import { errorMessage, LOGIN_PATTERN } from "../lib/supabase";
 import { useLoad } from "../lib/useLoad";
 import * as api from "./accountsApi";
 import { CredentialsDialog } from "./CredentialsDialog";
+import { RemoveAccountDialog } from "./RemoveAccountDialog";
 import { listClasses } from "./setupApi";
 
 const ROLE_LABELS: Record<Role, string> = { admin: "Administrateur", trainer: "Formateur", student: "Étudiant" };
@@ -16,6 +17,7 @@ const CHOICES: { value: string; label: string; roles: Role[] }[] = [
 ];
 
 export function AccountsTab() {
+  const ownId = useContext(SessionContext)?.profile?.id;
   const { data, error, reload } = useLoad(
     useCallback(async () => {
       const [accounts, classes] = await Promise.all([api.listAccounts(), listClasses()]);
@@ -29,6 +31,9 @@ export function AccountsTab() {
   const [search, setSearch] = useState("");
   const [resetting, setResetting] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<api.Credentials[]>([]);
+  const [removing, setRemoving] = useState<api.Account | null>(null);
+  const [showClosed, setShowClosed] = useState(false);
+  const [done, setDone] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const isStudent = choice.value === "student";
@@ -36,6 +41,7 @@ export function AccountsTab() {
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setMessage("");
+    setDone("");
     try {
       await action();
       await reload();
@@ -64,7 +70,9 @@ export function AccountsTab() {
 
   if (!data) return error ? <p className="error" role="alert">{error}</p> : <p role="status">Chargement…</p>;
   const wanted = search.trim().toLowerCase();
-  const shown = data.accounts.filter((account) => `${account.fullName} ${account.login}`.toLowerCase().includes(wanted));
+  const closedCount = data.accounts.filter((account) => account.closed).length;
+  const closedView = showClosed && closedCount > 0;
+  const shown = data.accounts.filter((account) => account.closed === closedView && `${account.fullName} ${account.login}`.toLowerCase().includes(wanted));
   return (
     <>
       <form className="inline card" aria-label="Créer un compte" onSubmit={create}>
@@ -97,10 +105,21 @@ export function AccountsTab() {
         <button className="primary" disabled={busy}>Créer le compte</button>
       </form>
       {message && <p className="error" role="alert">{message}</p>}
-      <label className="search">
-        Rechercher
-        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-      </label>
+      {done && <p className="success" role="status">{done}</p>}
+      <div className="toolbar">
+        <label className="search">
+          Rechercher
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+        {closedCount > 0 && (
+          <div className="tabs" role="group" aria-label="État des comptes">
+            <button aria-pressed={!closedView} onClick={() => setShowClosed(false)}>
+              Comptes ouverts ({data.accounts.length - closedCount})
+            </button>
+            <button aria-pressed={closedView} onClick={() => setShowClosed(true)}>Comptes fermés ({closedCount})</button>
+          </div>
+        )}
+      </div>
       <div className="table-scroll">
         <table>
           <thead>
@@ -113,7 +132,7 @@ export function AccountsTab() {
                 <td>{account.login}</td>
                 <td>{account.roles.map((role) => ROLE_LABELS[role]).join(", ")}</td>
                 <td>
-                  {account.roles.includes("student") && (
+                  {account.roles.includes("student") && !account.closed && (
                     <select
                       aria-label={`Rattachement de ${account.fullName}`}
                       value={account.classId ?? ""}
@@ -129,7 +148,24 @@ export function AccountsTab() {
                   )}
                 </td>
                 <td>
-                  {resetting === account.id ? (
+                  {account.closed ? (
+                    <button
+                      disabled={busy}
+                      aria-label={`Rouvrir le compte de ${account.fullName}`}
+                      onClick={() =>
+                        void run(async () => {
+                          await api.reopenAccount(account.id);
+                          setShowClosed(false);
+                          setDone(
+                            `Le compte de ${account.fullName} est rouvert, avec le même mot de passe.` +
+                              (account.roles.includes("student") ? " Choisis sa classe dans la colonne Rattachement." : ""),
+                          );
+                        })
+                      }
+                    >
+                      Rouvrir
+                    </button>
+                  ) : resetting === account.id ? (
                     <button
                       className="danger"
                       disabled={busy}
@@ -151,12 +187,38 @@ export function AccountsTab() {
                       <KeyRound size={16} aria-hidden /> Réinitialiser
                     </button>
                   )}
+                  {!account.closed && account.id !== ownId && (
+                    <button
+                      className="ghost icon"
+                      disabled={busy}
+                      aria-label={`Supprimer le compte de ${account.fullName}`}
+                      onClick={() => setRemoving(account)}
+                    >
+                      <Trash2 size={16} aria-hidden />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {removing && (
+        <RemoveAccountDialog
+          account={removing}
+          onClose={() => setRemoving(null)}
+          onRemoved={(outcome) => {
+            setRemoving(null);
+            void run(async () => {
+              setDone(
+                outcome === "deleted"
+                  ? `Le compte de ${removing.fullName} est supprimé.`
+                  : `Le compte de ${removing.fullName} est fermé. Tu le retrouves dans « Comptes fermés ».`,
+              );
+            });
+          }}
+        />
+      )}
       {credentials.length > 0 && <CredentialsDialog credentials={credentials} onClose={() => setCredentials([])} />}
     </>
   );
