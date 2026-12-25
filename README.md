@@ -4,7 +4,7 @@ Application partagée entre les étudiants et les formateurs. Elle gère les com
 
 | Rôle | Ce qu'il peut faire |
 | --- | --- |
-| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes, publier les bulletins, gérer le planning |
+| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes, publier les bulletins, gérer le planning, suivre les paiements des OPCO |
 | Formateur | Créer des évaluations, saisir et publier les notes de ses matières, écrire les appréciations, gérer tout le planning |
 | Étudiant | Voir ses notes publiées, ses moyennes, ses bulletins et le planning de sa classe |
 
@@ -67,12 +67,23 @@ Un étudiant reçoit un mail quand une note ou un bulletin devient visible dans 
 
 Pour une nouvelle base, il faut une fois :
 
-1. Déployer les fonctions : `npx supabase functions deploy send-mails reset-password`.
+1. Déployer les fonctions : `npx supabase functions deploy send-mails reset-password opco-reminders`.
 2. Enregistrer la clé API de Brevo dans les [secrets des fonctions Supabase](https://supabase.com/dashboard/project/_/functions/secrets), sous le nom `BREVO_API_KEY`. Elle ne va jamais dans ce dépôt.
 3. Donner l'adresse du projet à la base, dans l'éditeur SQL de Supabase : `select vault.create_secret('https://IDENTIFIANT-DU-PROJET.supabase.co', 'project_url');`
 4. Dans Brevo, valider l'expéditeur ou son domaine, puis remplir **Administration > Mails**.
 
 Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les clés API (**Settings > Security > Authorized IPs**) : les adresses de Supabase changent. Brevo l'active de lui-même après 30 jours sans nouvelle adresse.
+
+## Les paiements des OPCO
+
+Réservé à l'administrateur, dans le menu **OPCO**.
+
+- **Dossiers** : un dossier par contrat, avec l'élève, l'OPCO, l'entreprise et le montant annuel. Les échéances d'un contrat d'apprentissage se calculent toutes seules, selon l'[article R. 6332-25 du Code du travail](https://code.travail.gouv.fr/code-du-travail/r6332-25) (contrats conclus depuis le 1er juillet 2025). Compare-les avec l'accord de prise en charge : elles restent modifiables.
+- **Échéances** : « Marquer facturée », puis « Marquer payée ». Une facture non payée est en retard après 30 jours (réglable).
+- **Relances** : un mail par OPCO regroupe ses factures en retard. L'aperçu s'affiche avant l'envoi, une fois par jour au plus.
+- **Relances automatiques** : désactivées au départ. Une fois activées, elles partent du lundi au vendredi matin, tous les 15 jours et trois fois au plus par facture (réglable). « Ne pas relancer » les suspend pour un dossier.
+- **Avant la première relance** : remplis l'adresse de réponse et celle de chaque OPCO. L'expéditeur est celui de **Administration > Mails**.
+- **Supprimer un compte** : le dossier OPCO reste, avec le nom de l'élève.
 
 ## Les mots de passe
 
@@ -148,6 +159,7 @@ Le guide pas à pas est dans [docs/mise-en-ligne.md](docs/mise-en-ligne.md). Une
 | `src/admin`, `src/grades`, `src/student`, `src/auth` | Les écrans de chaque rôle et la connexion |
 | `src/reports` | Les appréciations, les bulletins et leur mise en page PDF |
 | `src/planning` | Le planning des étudiants et de l'équipe |
+| `src/opco` | Les paiements des OPCO et leurs relances |
 | `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
 | `worker` | La requête quotidienne qui évite la mise en pause de la base |
 | `sauvegarde` | La copie hebdomadaire et la restauration |

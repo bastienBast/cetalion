@@ -8,6 +8,8 @@ export type StudentMail = {
 };
 export type Message = {
   to: { email: string; name?: string };
+  /** Sans précision, les réponses vont à l'expéditeur. */
+  replyTo?: { email: string };
   subject: string;
   lines: string[];
   /** Sans précision, le bouton ouvre l'application. */
@@ -44,7 +46,7 @@ export function writeMail({ full_name, email, subjects, semesters }: StudentMail
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
 
-export function brevoBody(settings: Settings, { to, subject, lines, button }: Message) {
+export function brevoBody(settings: Settings, { to, replyTo, subject, lines, button }: Message) {
   const footer = `Message automatique de ${settings.sender_name}.`;
   const { url, label } = button ?? { url: settings.app_url, label: "Ouvrir mon espace" };
   const html = [
@@ -59,6 +61,7 @@ export function brevoBody(settings: Settings, { to, subject, lines, button }: Me
   return {
     sender: { name: settings.sender_name, email: settings.sender_email },
     to: [to],
+    ...(replyTo && { replyTo }),
     subject,
     htmlContent: `<div style="font:16px/1.5 Arial,sans-serif;color:#16233f">${html}</div>`,
     textContent: [...lines, ...(url ? [`${label} : ${url}`] : []), footer].join("\n\n"),
