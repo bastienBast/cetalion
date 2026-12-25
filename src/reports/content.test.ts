@@ -39,7 +39,7 @@ test("calcule les moyennes de l'étudiant et de la classe", () => {
 
 test("une absence laisse la matière sans moyenne, sans compter zéro", () => {
   const { content } = build(records()).reports[1];
-  expect(content.subjects[1]).toMatchObject({ name: "Droit", average: null, classAverage: 10 });
+  expect(content.subjects[1]).toMatchObject({ name: "Droit", average: null, absent: true, classAverage: 10 });
   expect(content.average).toBe(8);
 });
 
@@ -63,6 +63,13 @@ test("une matière entièrement dispensée disparaît du bulletin de cet étudia
 test("une absence à un autre examen garde la matière sur le bulletin", () => {
   const { content } = build(records({ grades: [...records().grades, exempt("b", "droit")] })).reports[1];
   expect(content.subjects[1]).toMatchObject({ name: "Droit", average: null });
+});
+
+test("une absence n'est pas signalée quand la matière a une moyenne ou n'a rien de saisi", () => {
+  const { reports } = build(records({ grades: [grade("a", "compta", 12), grade("a", "compta", null), grade("b", "droit", 9)] }));
+  expect(reports[0].content.subjects[0]).not.toHaveProperty("absent");
+  expect(reports[0].content.subjects[1]).toMatchObject({ name: "Droit", average: null });
+  expect(reports[0].content.subjects[1]).not.toHaveProperty("absent");
 });
 
 test("signale ce qui manque : appréciations, notes non publiées, matières sans note", () => {

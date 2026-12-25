@@ -39,7 +39,7 @@ function CourseGrades({ courseId, semester, onDirtyChange }: {
     <>
       <div className="toolbar">
         <button className="primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden /> Nouvelle évaluation</button>
-        <p className="hint">Entrée passe à l'étudiant suivant. Tu peux coller une colonne d'Excel. Tape « abs » pour une absence, coche « Disp. » pour une dispense.</p>
+        <p className="hint">Entrée passe à l'étudiant suivant. Tu peux coller une colonne d'Excel. Coche « Abs. » pour une absence, « Disp. » pour une dispense.</p>
       </div>
       {(message || error) && <p className="error" role="alert">{message || error}</p>}
       {data.students.length === 0 && <p className="empty">Cette classe n'a encore aucun étudiant.</p>}

@@ -98,8 +98,9 @@ code { font-size: 1rem; }
 .grid td.cell { padding: 0.2rem 0.35rem; position: relative; min-width: 8.5rem; }
 .grid td.cell input { width: 5.5rem; text-align: right; font-variant-numeric: tabular-nums; min-height: 2.25rem; }
 .grid td.cell { white-space: nowrap; }
-.grid .exempt { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.4rem; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
-.grid td.cell .exempt input { width: auto; min-height: 0; margin: 0; }
+.grid .marks { display: inline-flex; flex-direction: column; vertical-align: middle; margin-left: 0.4rem; color: var(--muted); font-size: 0.75rem; }
+.grid .marks label { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
+.grid td.cell .marks input { width: auto; min-height: 0; margin: 0; }
 .grid td.saving input { border-style: dashed; }
 .grid td.editing input { border-color: var(--accent); }
 .grid td.invalid input, .grid td.failed input { border-color: var(--danger); background: var(--danger-soft); }
