@@ -1,12 +1,12 @@
 # Cetalion
 
-Application partagée entre les étudiants et les formateurs. Elle gère les comptes, les notes, les bulletins et le planning.
+Application partagée entre les étudiants et les formateurs. Elle gère les comptes, les notes, les bulletins, le planning et la présence.
 
 | Rôle | Ce qu'il peut faire |
 | --- | --- |
-| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes, publier les bulletins, gérer le planning |
-| Formateur | Créer des évaluations, saisir et publier les notes de ses matières, écrire les appréciations, gérer tout le planning |
-| Étudiant | Voir ses notes publiées, ses moyennes, ses bulletins et le planning de sa classe |
+| Administrateur | Créer les classes, les matières et les comptes, importer et exporter les notes, corriger toutes les notes, publier les bulletins, gérer le planning, télécharger les feuilles de présence |
+| Formateur | Créer des évaluations, saisir et publier les notes de ses matières, écrire les appréciations, gérer tout le planning, faire signer la présence à ses séances |
+| Étudiant | Voir ses notes publiées, ses moyennes, ses bulletins et le planning de sa classe, signer sa présence |
 
 Ces droits sont contrôlés par la base de données elle-même, pas seulement par l'affichage.
 
@@ -89,6 +89,20 @@ Dans Brevo, laisse désactivé le blocage des adresses IP inconnues pour les cl�
 - **Renommer une classe** : dans « Administration > Classes et matières », choisis la classe puis « Modifier la classe » (nom et session). Les étudiants, les notes et le planning suivent. Les bulletins déjà publiés gardent l'ancien nom jusqu'à leur nouvelle publication. Un fichier Excel qui porte encore l'ancien nom recréerait l'ancienne classe.
 - **Export** : le fichier Excel indique la classe de chaque note et la classe actuelle de l'étudiant. Il peut donc être réimporté tel quel.
 
+## Présence signée
+
+Chaque séance du planning peut avoir une feuille de présence.
+
+1. **Le formateur** ouvre « Présence », choisit sa séance et clique sur « Ouvrir la signature ». Un code à six chiffres s'affiche.
+2. **L'étudiant** ouvre « Ma présence » sur son téléphone, recopie le code et signe au doigt. Sans téléphone, il signe sur l'appareil du formateur avec « Signer ici ».
+3. **Le formateur** note les absents, compte les présents, puis signe. La feuille ne change plus.
+4. **L'administrateur** télécharge les feuilles signées en PDF, une par une ou pour toute la semaine.
+
+- On ne signe que le jour de la séance, à partir de 30 minutes avant le début. La date et l'heure viennent du serveur.
+- Les financeurs attendent une signature par demi-journée : une séance qui couvre le matin et l'après-midi est à partager en deux.
+- Une séance qui a des réponses ne peut plus être déplacée, annulée ni supprimée depuis le planning. L'administrateur peut rouvrir ou supprimer sa feuille.
+- C'est une signature électronique simple : compte personnel, code affiché en salle, horodatage et historique des gestes. Aucune position ni photo n'est enregistrée.
+
 ## Absences et dispenses
 
 - **Absence** : tape « abs » dans la case. L'étudiant voit « Absent », et la moyenne n'en tient pas compte.
@@ -101,12 +115,13 @@ Une corbeille annonce toujours ce qui sera perdu, et demande de recopier un nom 
 
 | Quoi | Où | Ce qui part avec |
 | --- | --- | --- |
-| Classe | Administration > Classes et matières, bouton « Supprimer la classe » | Ses matières, évaluations, notes, bulletins et séances. Les comptes des étudiants et les séances communes à une autre classe restent. |
+| Classe | Administration > Classes et matières, bouton « Supprimer la classe » | Ses matières, évaluations, notes, bulletins, séances et feuilles de présence. Les comptes des étudiants et les séances communes à une autre classe restent. |
 | Matière d'une classe | La corbeille de la matière, dans la classe | Ses évaluations, notes et appréciations. Les bulletins publiés gardent leur copie. |
-| Matière | « Toutes les matières », quand aucune classe n'est choisie | Ses séances. Il faut d'abord la retirer des classes. |
+| Matière | « Toutes les matières », quand aucune classe n'est choisie | Ses séances et leurs feuilles de présence. Il faut d'abord la retirer des classes. |
 | Compte | Administration > Comptes | Voir ci-dessus |
 | Évaluation | Notes, un clic sur son titre | Ses notes |
-| Séance | Planning, un clic sur la séance | Rien d'autre |
+| Séance | Planning, un clic sur la séance | Rien d'autre. Impossible si elle a une feuille de présence |
+| Feuille de présence | Présence, un clic sur la séance (administrateur) | Ses signatures |
 
 ## Vérifier le code
 
@@ -148,6 +163,7 @@ Le guide pas à pas est dans [docs/mise-en-ligne.md](docs/mise-en-ligne.md). Une
 | `src/admin`, `src/grades`, `src/student`, `src/auth` | Les écrans de chaque rôle et la connexion |
 | `src/reports` | Les appréciations, les bulletins et leur mise en page PDF |
 | `src/planning` | Le planning des étudiants et de l'équipe |
+| `src/attendance` | La signature de la présence et la feuille d'émargement en PDF |
 | `src/lib` | Le calcul des moyennes, la lecture des notes saisies et des fichiers importés |
 | `worker` | La requête quotidienne qui évite la mise en pause de la base |
 | `sauvegarde` | La copie hebdomadaire et la restauration |

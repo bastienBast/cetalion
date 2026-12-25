@@ -15,6 +15,7 @@ export function RemoveAccountDialog({ account, onClose, onRemoved }: Props) {
       grades: ["note", "notes"],
       reports: ["bulletin", "bulletins"],
       appreciations: ["appréciation", "appréciations"],
+      attendance: ["présence signée ou absence", "présences signées ou absences"],
     });
   const orphaned =
     usage &&
