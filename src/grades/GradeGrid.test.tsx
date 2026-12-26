@@ -162,3 +162,43 @@ test("une dispense collée depuis Excel est enregistrée", async () => {
   expect(onSave.mock.calls[0][0]).toHaveLength(3);
   expect(exemption(2)).toBeChecked();
 });
+
+const absence = (student: number, assessment = 1) =>
+  screen.getByRole("checkbox", { name: `Élève ${student} absent à Contrôle ${assessment}` });
+
+test("cocher l'absence l'enregistre, et la note ne compte plus", async () => {
+  const onSave = setup({
+    ...book(1, 2),
+    grades: [
+      { assessmentId: "a0", studentId: "s0", score: 9, absent: false, exempt: false },
+      { assessmentId: "a1", studentId: "s0", score: 12, absent: false, exempt: false },
+    ],
+  });
+  await userEvent.click(absence(1));
+  expect(onSave).toHaveBeenCalledExactlyOnceWith([
+    { assessmentId: "a0", studentId: "s0", score: null, absent: true, exempt: false },
+  ]);
+  expect(absence(1)).toBeChecked();
+  expect(cell(1)).toHaveValue("Abs");
+  expect(screen.getByRole("row", { name: /Élève 1/ })).toHaveTextContent("12,00");
+});
+
+test("une absence et une dispense s'excluent, et décocher remet la note", async () => {
+  const onSave = setup({ ...book(1), grades: [{ assessmentId: "a0", studentId: "s0", score: 9, absent: false, exempt: false }] });
+  await userEvent.click(absence(1));
+  await userEvent.click(exemption(1));
+  expect(onSave).toHaveBeenLastCalledWith([{ assessmentId: "a0", studentId: "s0", score: null, absent: false, exempt: true }]);
+  expect(absence(1)).not.toBeChecked();
+  await userEvent.click(exemption(1));
+  expect(onSave).toHaveBeenLastCalledWith([{ assessmentId: "a0", studentId: "s0", score: 9, absent: false, exempt: false }]);
+});
+
+test("décocher une absence déjà enregistrée laisse la case vide", async () => {
+  const onSave = setup({ ...book(1), grades: [{ assessmentId: "a0", studentId: "s0", score: null, absent: true, exempt: false }] });
+  expect(absence(1)).toBeChecked();
+  await userEvent.click(absence(1));
+  expect(onSave).toHaveBeenCalledExactlyOnceWith([
+    { assessmentId: "a0", studentId: "s0", score: null, absent: false, exempt: false },
+  ]);
+  expect(cell(1)).toHaveValue("");
+});

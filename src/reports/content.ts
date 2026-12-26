@@ -14,6 +14,8 @@ export type ReportSubject = {
   trainer: string | null;
   coefficient: number;
   average: number | null;
+  /** Présent seulement si l'étudiant n'a aucune note et au moins une absence : les bulletins déjà publiés restent identiques. */
+  absent?: true;
   classAverage: number;
   comment: string;
 };
@@ -113,14 +115,19 @@ export function buildReports(
 
   const reports = students.map((student): Report => {
     const own = shown.filter(({ course }) => !isExempt(student.id, course.id));
-    const subjects = own.map(({ course, averages }) => ({
-      name: course.subject,
-      trainer: course.trainer,
-      coefficient: course.coefficient,
-      average: subjectAverage(student.id, course.id),
-      classAverage: mean(averages),
-      comment: appreciation.get(`${student.id}|${course.id}`) ?? "",
-    }));
+    const subjects = own.map(({ course, averages }): ReportSubject => {
+      const average = subjectAverage(student.id, course.id);
+      const absent = average === null && (byCell.get(`${student.id}|${course.id}`) ?? []).some((grade) => grade.absent);
+      return {
+        name: course.subject,
+        trainer: course.trainer,
+        coefficient: course.coefficient,
+        average,
+        ...(absent && { absent }),
+        classAverage: mean(averages),
+        comment: appreciation.get(`${student.id}|${course.id}`) ?? "",
+      };
+    });
     return {
       studentId: student.id,
       enrolled: student.enrolled,
