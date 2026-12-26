@@ -91,6 +91,7 @@ test("le formateur crée une évaluation, colle douze notes et publie", async ({
   await page.reload();
   await expect(first).toHaveValue("8,5");
   await expect(page.getByLabel("Fictif 02, Dossier")).toHaveValue("Abs");
+  await expect(page.getByLabel("Fictif 02 absent à Dossier")).toBeChecked();
   await expect(page.getByLabel("Fictif 04, Dossier")).toHaveValue("Disp.");
   await expect(page.getByLabel("Fictif 04 dispensé de Dossier")).toBeChecked();
   await page.getByLabel("Fictif 05 dispensé de Dossier").check();

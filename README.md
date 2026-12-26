@@ -105,7 +105,7 @@ Chaque séance du planning peut avoir une feuille de présence.
 
 ## Absences et dispenses
 
-- **Absence** : tape « abs » dans la case. L'étudiant voit « Absent », et la moyenne n'en tient pas compte.
+- **Absence** : coche « Abs. » à côté de la case, ou tape « abs ». L'étudiant voit « Absent », et la moyenne n'en tient pas compte. S'il n'a aucune note dans la matière, son bulletin indique « Absent » à la place de la moyenne.
 - **Dispense** : coche « Disp. » à côté de la case, ou tape « disp » ou « x ». L'examen ne compte pas et n'apparaît pas chez l'étudiant. S'il est dispensé de tous les examens notés d'une matière, elle disparaît de son bulletin.
 - **Excel** : la colonne « Note » accepte aussi « Absent », « Dispensé » et « x », à l'import comme à l'export.
 

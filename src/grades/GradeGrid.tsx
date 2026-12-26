@@ -6,7 +6,7 @@ import { type GradeValue, parseGrade, parsePastedColumn } from "../lib/gradeInpu
 import type { Assessment, Gradebook, StoredGrade } from "./gradesApi";
 
 type Status = "saved" | "editing" | "saving" | "invalid" | "failed";
-/** « before » garde la note remplacée par une dispense, pour la remettre si la case a été cochée par erreur. */
+/** « before » garde la note remplacée par une absence ou une dispense, pour la remettre si la case a été cochée par erreur. */
 type Cell = { text: string; saved: GradeValue; status: Status; message?: string; before?: GradeValue };
 type Cells = Record<string, Cell>;
 
@@ -15,29 +15,47 @@ const EMPTY: Cell = { text: "", saved: NO_GRADE, status: "saved" };
 const keyOf = (assessmentId: string, studentId: string) => `${assessmentId}:${studentId}`;
 const textOf = (value: GradeValue) => (value.exempt ? "Disp." : value.absent ? "Abs" : formatGrade(value.score));
 const same = (a: GradeValue, b: GradeValue) => a.score === b.score && a.absent === b.absent && a.exempt === b.exempt;
-const isExempt = (cell: Cell) => {
+type Mark = "absent" | "exempt";
+const isMarked = (value: GradeValue) => value.absent || value.exempt;
+const markOf = (cell: Cell): Mark | null => {
   const parsed = parseGrade(cell.text, Infinity);
-  return parsed.ok && parsed.value.exempt;
+  if (!parsed.ok) return null;
+  return parsed.value.absent ? "absent" : parsed.value.exempt ? "exempt" : null;
 };
 
 type CellProps = {
   cell: Cell;
   label: string;
+  absentLabel: string;
   exemptLabel: string;
   row: number;
   column: number;
   onType(row: number, column: number, text: string): void;
   onCommit(row: number, column: number): void;
-  onExempt(row: number, column: number, exempt: boolean): void;
+  onMark(row: number, column: number, mark: Mark, checked: boolean): void;
   onKey(event: KeyboardEvent<HTMLInputElement>, row: number, column: number): void;
   onPaste(event: ClipboardEvent<HTMLInputElement>, row: number, column: number): void;
 };
 
 // Mémorisée : une grande classe compte plus de mille cellules.
 const GradeCell = memo(function GradeCell({
-  cell, label, exemptLabel, row, column, onType, onCommit, onExempt, onKey, onPaste,
+  cell, label, absentLabel, exemptLabel, row, column, onType, onCommit, onMark, onKey, onPaste,
 }: CellProps) {
   const messageId = `erreur-${row}-${column}`;
+  const mark = markOf(cell);
+  // Sans perdre le focus au clic : une saisie en cours ne part pas juste avant. Au clavier, « abs » et « disp » suffisent.
+  const checkbox = (own: Mark, text: string, title: string, name: string) => (
+    <label title={title} onMouseDown={(event) => event.preventDefault()}>
+      <input
+        type="checkbox"
+        aria-label={name}
+        tabIndex={-1}
+        checked={mark === own}
+        onChange={(event) => onMark(row, column, own, event.target.checked)}
+      />
+      {text}
+    </label>
+  );
   return (
     <td className={`cell ${cell.status}`}>
       <input
@@ -55,17 +73,10 @@ const GradeCell = memo(function GradeCell({
         onKeyDown={(event) => onKey(event, row, column)}
         onPaste={(event) => onPaste(event, row, column)}
       />
-      {/* Sans perdre le focus au clic : une saisie en cours ne part pas juste avant la dispense. Au clavier, « disp » suffit. */}
-      <label className="exempt" title="Dispensé de cet examen" onMouseDown={(event) => event.preventDefault()}>
-        <input
-          type="checkbox"
-          aria-label={exemptLabel}
-          tabIndex={-1}
-          checked={isExempt(cell)}
-          onChange={(event) => onExempt(row, column, event.target.checked)}
-        />
-        Disp.
-      </label>
+      <span className="marks">
+        {checkbox("absent", "Abs.", "Absent à cet examen", absentLabel)}
+        {checkbox("exempt", "Disp.", "Dispensé de cet examen", exemptLabel)}
+      </span>
       {cell.message && <span id={messageId} className="cell-message">{cell.message}</span>}
     </td>
   );
@@ -112,7 +123,7 @@ export function GradeGrid({ gradebook, onSave, onEdit, onTogglePublished, onDirt
       for (const change of changes) {
         const key = keyOf(change.assessmentId, change.studentId);
         const cell = current.current[key] ?? EMPTY;
-        const before = change.exempt && !cell.saved.exempt ? cell.saved : cell.before;
+        const before = isMarked(change) && !isMarked(cell.saved) ? cell.saved : cell.before;
         sent[key] = { ...cell, text: textOf(change), status: "saving", message: undefined, before };
       }
       update(sent);
@@ -171,11 +182,11 @@ export function GradeGrid({ gradebook, onSave, onEdit, onTogglePublished, onDirt
     [assessments, students, save, update],
   );
 
-  const setExempt = useCallback(
-    (row: number, column: number, exempt: boolean) => {
+  const setMark = useCallback(
+    (row: number, column: number, mark: Mark, checked: boolean) => {
       const ids = { assessmentId: assessments[column].id, studentId: students[row].id };
       const before = current.current[keyOf(ids.assessmentId, ids.studentId)]?.before ?? NO_GRADE;
-      void save([{ ...ids, ...(exempt ? { ...NO_GRADE, exempt } : before) }]);
+      void save([{ ...ids, ...(checked ? { ...NO_GRADE, [mark]: true } : before) }]);
     },
     [assessments, students, save],
   );
@@ -286,12 +297,13 @@ export function GradeGrid({ gradebook, onSave, onEdit, onTogglePublished, onDirt
                     key={assessment.id}
                     cell={cells[keyOf(assessment.id, student.id)] ?? EMPTY}
                     label={`${student.fullName}, ${assessment.title}`}
+                    absentLabel={`${student.fullName} absent à ${assessment.title}`}
                     exemptLabel={`${student.fullName} dispensé de ${assessment.title}`}
                     row={row}
                     column={column}
                     onType={type}
                     onCommit={commit}
-                    onExempt={setExempt}
+                    onMark={setMark}
                     onKey={onKey}
                     onPaste={onPaste}
                   />

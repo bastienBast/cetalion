@@ -56,7 +56,7 @@ function SubjectRow({ subject, dense }: { subject: ReportSubject; dense: boolean
         {subject.trainer && <Text style={s.small}>{subject.trainer}</Text>}
       </View>
       <View style={s.number}><Text>{formatGrade(subject.coefficient)}</Text></View>
-      <View style={[s.own, s.ownCell]}><Text style={{ fontSize: 10.5, fontWeight: 700 }}>{formatScore(subject.average)}</Text></View>
+      <View style={[s.own, s.ownCell]}><Text style={{ fontSize: 10.5, fontWeight: 700 }}>{subject.absent ? "Absent" : formatScore(subject.average)}</Text></View>
       <View style={s.number}><Text>{formatScore(subject.classAverage)}</Text></View>
       <View style={dense ? [s.comment, s.denseCell] : s.comment}><Text style={dense ? s.denseText : s.commentText}>{subject.comment}</Text></View>
     </View>
