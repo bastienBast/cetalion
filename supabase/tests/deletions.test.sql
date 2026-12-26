@@ -59,7 +59,7 @@ select throws_ok('select delete_class(pg_temp.uid(11))', '42501', null, 'un admi
 select pg_temp.sign_in(1);
 select throws_ok('select erase_account_data(pg_temp.uid(4))', '42501', null, 'l''effacement d''un compte passe par le serveur');
 select is(class_usage(pg_temp.uid(11)),
-  '{"students": 1, "courses": 1, "assessments": 1, "grades": 1, "reports": 1, "lessons": 1}'::jsonb,
+  '{"students": 1, "courses": 1, "assessments": 1, "grades": 1, "reports": 1, "lessons": 1, "attendance": 0}'::jsonb,
   'le décompte d''une classe laisse de côté les séances communes');
 select is(course_usage(pg_temp.uid(31)), '{"assessments": 1, "grades": 1, "appreciations": 1}'::jsonb,
   'le décompte d''une matière');

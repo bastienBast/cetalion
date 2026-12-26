@@ -115,7 +115,7 @@ test("n'importe aucune note si un compte n'a pas pu être créé, et montre les 
   expect(imports.importGrades).not.toHaveBeenCalled();
 });
 
-const NOTHING = { grades: 0, reports: 0, appreciations: 0, courses: 0, lessons: 0, entries: 0 };
+const NOTHING = { grades: 0, reports: 0, appreciations: 0, courses: 0, lessons: 0, entries: 0, attendance: 0 };
 
 test("annonce la suppression définitive d'un compte vide", async () => {
   vi.mocked(accounts.loadUsage).mockResolvedValue(NOTHING);
@@ -177,7 +177,7 @@ test("efface un compte noté seulement après avoir recopié son identifiant", a
 });
 
 test("supprime une classe vide sans rien faire recopier", async () => {
-  vi.mocked(setup.loadClassUsage).mockResolvedValue({ students: 0, courses: 0, assessments: 0, grades: 0, reports: 0, lessons: 0 });
+  vi.mocked(setup.loadClassUsage).mockResolvedValue({ students: 0, courses: 0, assessments: 0, grades: 0, reports: 0, lessons: 0, attendance: 0 });
   await openClass();
   await userEvent.click(await screen.findByRole("button", { name: "Supprimer la classe" }));
   await userEvent.click(await screen.findByRole("button", { name: "Supprimer définitivement" }));
@@ -222,7 +222,7 @@ test("refuse un nom de classe vide ou déjà pris pour la même session", async 
 });
 
 test("annonce ce que la suppression d'une classe fait perdre", async () => {
-  vi.mocked(setup.loadClassUsage).mockResolvedValue({ students: 12, courses: 1, assessments: 2, grades: 24, reports: 0, lessons: 3 });
+  vi.mocked(setup.loadClassUsage).mockResolvedValue({ students: 12, courses: 1, assessments: 2, grades: 24, reports: 0, lessons: 3, attendance: 0 });
   await openClass();
   await userEvent.click(await screen.findByRole("button", { name: "Supprimer la classe" }));
   const dialog = await screen.findByRole("dialog");

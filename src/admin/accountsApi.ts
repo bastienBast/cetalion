@@ -10,6 +10,7 @@ export type AccountUsage = {
   courses: number;
   lessons: number;
   entries: number;
+  attendance: number;
 };
 export type NewAccount = { login: string; fullName: string; roles: Role[]; classId?: string };
 export type Credentials = { login: string; fullName: string; password: string };

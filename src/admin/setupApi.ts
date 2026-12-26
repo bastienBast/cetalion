@@ -26,6 +26,7 @@ export type ClassUsage = {
   grades: number;
   reports: number;
   lessons: number;
+  attendance: number;
 };
 export type CourseUsage = { assessments: number; grades: number; appreciations: number };
 
