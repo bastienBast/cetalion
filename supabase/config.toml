@@ -9,7 +9,7 @@ major_version = 17
 
 [db.seed]
 enabled = true
-sql_paths = ["./seed.sql", "./seed-planning.sql"]
+sql_paths = ["./seed.sql", "./seed-planning.sql", "./seed-opco.sql"]
 
 [auth]
 site_url = "http://localhost:5173"
@@ -32,4 +32,8 @@ verify_jwt = false
 
 # « Mot de passe oublié » : appelée avant la connexion.
 [functions.reset-password]
+verify_jwt = false
+
+# La base l'appelle les jours ouvrés, sans session. L'envoi manuel est vérifié par la fonction.
+[functions.opco-reminders]
 verify_jwt = false
