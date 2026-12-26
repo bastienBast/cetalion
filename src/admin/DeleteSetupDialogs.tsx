@@ -20,6 +20,7 @@ export function DeleteClassDialog({ schoolClass, onClose, onDeleted }: Actions &
       grades: ["note", "notes"],
       reports: ["bulletin publié", "bulletins publiés"],
       lessons: ["séance au planning", "séances au planning"],
+      attendance: ["feuille de présence", "feuilles de présence"],
     });
   return (
     <DeleteDialog
@@ -90,7 +91,7 @@ export function DeleteSubjectDialog({ subject, onClose, onDeleted }: Actions & {
       {lessons === null && <Pending error={error} />}
       {lessons === 0 && <p>Aucune classe ni aucune séance n'utilise cette matière.</p>}
       {lessons !== null && lessons > 0 && (
-        <p>C'est irréversible. Sera perdu : {listCounts({ lessons }, { lessons: ["séance au planning", "séances au planning"] })}.</p>
+        <p>C'est irréversible. Sera perdu : {listCounts({ lessons }, { lessons: ["séance au planning", "séances au planning"] })}, avec leurs feuilles de présence.</p>
       )}
     </DeleteDialog>
   );

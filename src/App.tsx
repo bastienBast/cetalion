@@ -8,6 +8,8 @@ import { SessionProvider } from "./auth/SessionProvider";
 import { SignedIn } from "./auth/SignedIn";
 import { HOME, useSession } from "./auth/session";
 import { GradesPage } from "./grades/GradesPage";
+import { AttendancePage } from "./attendance/AttendancePage";
+import { MyAttendancePage } from "./attendance/MyAttendancePage";
 import { MySchedulePage } from "./planning/MySchedulePage";
 import { SchedulePage } from "./planning/SchedulePage";
 import { ReportsPage } from "./reports/ReportsPage";
@@ -27,6 +29,8 @@ function Application() {
         <Route path="/bulletins" element={<RequireRole role="admin"><ReportsPage /></RequireRole>} />
         <Route path="/mes-notes" element={<RequireRole role="student"><MyGradesPage /></RequireRole>} />
         <Route path="/planning" element={<RequireRole role="trainer"><SchedulePage /></RequireRole>} />
+        <Route path="/presence" element={<RequireRole role="trainer"><AttendancePage /></RequireRole>} />
+        <Route path="/ma-presence" element={<RequireRole role="student"><MyAttendancePage /></RequireRole>} />
         <Route path="/mon-planning" element={<RequireRole role="student"><MySchedulePage /></RequireRole>} />
         <Route path="/mon-compte" element={<AccountPage />} />
         <Route path="*" element={<Home />} />

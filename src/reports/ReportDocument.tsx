@@ -1,31 +1,12 @@
-import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import fraunces from "@fontsource/fraunces/files/fraunces-latin-600-normal.woff?url";
-import frauncesExt from "@fontsource/fraunces/files/fraunces-latin-ext-600-normal.woff?url";
-import regular from "@fontsource/inter/files/inter-latin-400-normal.woff?url";
-import regularExt from "@fontsource/inter/files/inter-latin-ext-400-normal.woff?url";
-import bold from "@fontsource/inter/files/inter-latin-700-normal.woff?url";
-import boldExt from "@fontsource/inter/files/inter-latin-ext-700-normal.woff?url";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatGrade, formatScore } from "../lib/averages";
 import { formatLongDate } from "../lib/dates";
+import { ACCENT, INK, LINE, MUTED, TEXT_FONTS, TITLE } from "../lib/pdfTheme";
 import type { ReportContent, ReportSubject } from "./content";
 import logo from "./logo.png?url";
 
-Font.register({ family: "Inter", fonts: [{ src: regular }, { src: bold, fontWeight: 700 }] });
-Font.register({ family: "Inter Ext", fonts: [{ src: regularExt }, { src: boldExt, fontWeight: 700 }] });
-Font.register({ family: "Fraunces", src: fraunces, fontWeight: 600 });
-Font.register({ family: "Fraunces Ext", src: frauncesExt, fontWeight: 600 });
-// Sans cela, les mots sont coupés selon les règles de l'anglais.
-Font.registerHyphenationCallback((word) => [word]);
-
-const INK = "#16233F";
-const MUTED = "#5B6478";
-const LINE = "#C9CFDA";
-const ACCENT = "#A8461A";
-// La seconde police contient les lettres que la première n'a pas, comme « ł » ou « ş ».
-const TITLE = { fontFamily: ["Fraunces", "Fraunces Ext"], fontWeight: 600 as const };
-
 const s = StyleSheet.create({
-  page: { fontFamily: ["Inter", "Inter Ext"], fontSize: 9, lineHeight: 1.4, color: INK, paddingTop: 37, paddingHorizontal: 40, paddingBottom: 72 },
+  page: { fontFamily: TEXT_FONTS, fontSize: 9, lineHeight: 1.4, color: INK, paddingTop: 37, paddingHorizontal: 40, paddingBottom: 72 },
   bold: { fontWeight: 700 },
   // L'interligne se déclare avec la taille : hérité seul, il garderait la hauteur de la page.
   commentText: { fontSize: 8, lineHeight: 1.35 },

@@ -1,0 +1,43 @@
+.pad > svg {
+  display: block; width: 100%; aspect-ratio: 3; background: var(--card); border: 1px solid var(--muted); border-radius: 0.5rem;
+  /* Le doigt dessine au lieu de faire défiler la page. */
+  touch-action: none; cursor: crosshair;
+}
+.pad > svg line { stroke: var(--line); stroke-width: 1; }
+.pad > svg path, .signature path { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.pad-title { margin: 0 0 0.25rem; font-size: 0.875rem; font-weight: 500; }
+.signature { display: block; width: 7.5rem; height: 2.5rem; }
+.card > .signature { width: 12rem; height: 4rem; margin: 0.5rem 0 1rem; }
+
+.sign-form { display: grid; gap: 1rem; }
+.sign-form :is(h2, p) { margin: 0; }
+.sign-form > button { justify-content: center; min-height: 3rem; }
+input.code-input:not([type="file"]) { font-size: 1.5rem; letter-spacing: 0.1em; font-variant-numeric: tabular-nums; width: 100%; max-width: 12rem; }
+
+.back { padding-left: 0; margin-bottom: 0.5rem; }
+.code-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+.code-card p { margin: 0; }
+.code { font-size: clamp(2.75rem, 12vw, 5rem); font-weight: 700; line-height: 1.15; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.code-card .ghost { padding-left: 0; }
+.tally strong { font-size: 2rem; }
+.table-scroll.roster { max-height: none; }
+.roster .signed { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.absent { color: var(--danger); font-weight: 600; }
+.actions .hint { flex-basis: 100%; margin: 0; }
+
+.attendance-day h2 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+.attendance-day h2::first-letter, .period::first-letter { text-transform: uppercase; }
+button.attendance-lesson {
+  display: grid; grid-template-columns: 7rem 1fr auto; gap: 0.25rem 1rem; width: 100%; padding: 0.75rem 1rem; margin-bottom: 0.4rem;
+  text-align: left; white-space: normal;
+}
+.attendance-lesson .when { font-variant-numeric: tabular-nums; }
+.attendance-lesson small { display: block; }
+.badge { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.badge.good { color: var(--good); }
+.badge.bad { color: var(--danger); }
+
+@media (max-width: 40rem) {
+  button.attendance-lesson { grid-template-columns: 1fr auto; }
+  .attendance-lesson .when { grid-column: 1 / -1; }
+}

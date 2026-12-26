@@ -39,10 +39,10 @@ insert into lesson_classes values (pg_temp.uid(51), pg_temp.uid(11));
 set local role authenticated;
 select pg_temp.sign_in(1);
 select is(account_usage(pg_temp.uid(4)),
-  '{"grades": 1, "reports": 1, "appreciations": 0, "courses": 0, "lessons": 0, "entries": 0}'::jsonb,
+  '{"grades": 1, "reports": 1, "appreciations": 0, "courses": 0, "lessons": 0, "entries": 0, "attendance": 0}'::jsonb,
   'l''administrateur voit ce qui est rattaché à un étudiant');
 select is(account_usage(pg_temp.uid(2)),
-  '{"grades": 0, "reports": 0, "appreciations": 0, "courses": 1, "lessons": 1, "entries": 0}'::jsonb,
+  '{"grades": 0, "reports": 0, "appreciations": 0, "courses": 1, "lessons": 1, "entries": 0, "attendance": 0}'::jsonb,
   'et à un formateur');
 select throws_ok('select close_account(pg_temp.uid(4))', '42501', null, 'la fermeture passe par le serveur');
 select throws_ok('update profiles set closed_at = now()', '42501', null, 'closed_at ne se modifie pas directement');
