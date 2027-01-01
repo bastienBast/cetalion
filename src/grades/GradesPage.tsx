@@ -9,9 +9,11 @@ import { AssessmentForm } from "./AssessmentForm";
 import { GradeGrid } from "./GradeGrid";
 import * as api from "./gradesApi";
 
-function CourseGrades({ courseId, semester, onDirtyChange }: {
+function CourseGrades({ courseId, semester, search, onSearch, onDirtyChange }: {
   courseId: string;
   semester: number;
+  search: string;
+  onSearch(search: string): void;
   onDirtyChange(dirty: boolean): void;
 }) {
   const { data, error, reload } = useLoad(useCallback(() => api.loadGradebook(courseId, semester), [courseId, semester]));
@@ -39,6 +41,12 @@ function CourseGrades({ courseId, semester, onDirtyChange }: {
     <>
       <div className="toolbar">
         <button className="primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden /> Nouvelle évaluation</button>
+        {data.students.length > 0 && data.assessments.length > 0 && (
+          <label className="search">
+            Rechercher un étudiant
+            <input type="search" placeholder="Nom ou identifiant" value={search} onChange={(event) => onSearch(event.target.value)} />
+          </label>
+        )}
         <p className="hint">Entrée passe à l'étudiant suivant. Tu peux coller une colonne d'Excel. Coche « Abs. » pour une absence, « Disp. » pour une dispense.</p>
       </div>
       {(message || error) && <p className="error" role="alert">{message || error}</p>}
@@ -49,6 +57,7 @@ function CourseGrades({ courseId, semester, onDirtyChange }: {
       {data.students.length > 0 && data.assessments.length > 0 && (
         <GradeGrid
           gradebook={data}
+          search={search}
           onSave={api.saveGrades}
           onEdit={setEditing}
           onTogglePublished={(assessment) => void togglePublished(assessment)}
@@ -83,6 +92,8 @@ export function GradesPage() {
   );
   const [params, setParams] = useSearchParams();
   const [dirty, setDirty] = useState(false);
+  // Gardée d'une matière et d'un semestre à l'autre, pour suivre le même étudiant.
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if (!dirty) return;
@@ -101,14 +112,15 @@ export function GradesPage() {
   const semester = [1, 2, 3, 4].find((item) => String(item) === params.get("semestre")) ?? 1;
   const view = params.get("vue") === "appreciations" ? "appreciations" : "notes";
   const select = (courseId: string, nextSemester: number, nextView = view) => {
-    if (dirty && !window.confirm("Des notes ne sont pas enregistrées. Changer de page quand même ?")) return;
+    if (dirty && !window.confirm("Des notes ne sont pas enregistrées. Changer de page quand même ?")) return false;
     setDirty(false);
     setParams({ cours: courseId, semestre: String(nextSemester), vue: nextView });
+    return true;
   };
 
   const selectClass = (classId: string) => {
     const offered = courses.filter((item) => item.classId === classId);
-    select((offered.find((item) => item.subject === course.subject) ?? offered[0]).id, semester);
+    if (select((offered.find((item) => item.subject === course.subject) ?? offered[0]).id, semester)) setSearch("");
   };
 
   return (
@@ -142,7 +154,14 @@ export function GradesPage() {
         </div>
       </div>
       {view === "notes" ? (
-        <CourseGrades key={`${course.id}-${semester}`} courseId={course.id} semester={semester} onDirtyChange={setDirty} />
+        <CourseGrades
+          key={`${course.id}-${semester}`}
+          courseId={course.id}
+          semester={semester}
+          search={search}
+          onSearch={setSearch}
+          onDirtyChange={setDirty}
+        />
       ) : (
         <Appreciations key={`${course.id}-${semester}`} courseId={course.id} semester={semester} />
       )}

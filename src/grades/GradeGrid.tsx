@@ -3,6 +3,7 @@ import { type ClipboardEvent, type KeyboardEvent, memo, useCallback, useEffect, 
 import { formatGrade, formatScore, weightedAverage } from "../lib/averages";
 import { formatDate } from "../lib/dates";
 import { type GradeValue, parseGrade, parsePastedColumn } from "../lib/gradeInput";
+import { matches } from "../lib/search";
 import type { Assessment, Gradebook, StoredGrade } from "./gradesApi";
 
 type Status = "saved" | "editing" | "saving" | "invalid" | "failed";
@@ -84,15 +85,31 @@ const GradeCell = memo(function GradeCell({
 
 type Props = {
   gradebook: Gradebook;
+  /** Nom ou identifiant cherché : seules les lignes des étudiants trouvés s'affichent. */
+  search?: string;
   onSave(changes: StoredGrade[]): Promise<void>;
   onEdit(assessment: Assessment): void;
   onTogglePublished(assessment: Assessment): void;
   onDirtyChange(dirty: boolean): void;
 };
 
-export function GradeGrid({ gradebook, onSave, onEdit, onTogglePublished, onDirtyChange }: Props) {
-  const { assessments, students, grades } = gradebook;
+export function GradeGrid({ gradebook, search = "", onSave, onEdit, onTogglePublished, onDirtyChange }: Props) {
+  const { assessments, grades } = gradebook;
   const [cells, setCells] = useState<Cells>({});
+  const filtered = search.trim() !== "";
+  // Une saisie en cours, refusée ou non enregistrée reste visible même si l'étudiant ne correspond pas.
+  const students = useMemo(
+    () =>
+      filtered
+        ? gradebook.students.filter(
+            (student) =>
+              matches(search, student.fullName, student.login) ||
+              assessments.some((assessment) => (cells[keyOf(assessment.id, student.id)] ?? EMPTY).status !== "saved"),
+          )
+        : gradebook.students,
+    // Sans recherche, la liste ne dépend pas des notes : les cellules mémorisées ne sont pas redessinées à chaque frappe.
+    [gradebook.students, assessments, filtered, search, filtered ? cells : null],
+  );
   const [pasteError, setPasteError] = useState("");
   const table = useRef<HTMLTableElement>(null);
   const current = useRef<Cells>(cells);
@@ -213,6 +230,8 @@ export function GradeGrid({ gradebook, onSave, onEdit, onTogglePublished, onDirt
       const text = event.clipboardData.getData("text");
       if (!/[\r\n\t]/.test(text.trim())) return;
       event.preventDefault();
+      // Une colonne d'Excel suit la liste complète : la coller sur une liste filtrée donnerait des notes aux mauvais étudiants.
+      if (filtered) return setPasteError("Rien n'a été collé. Efface la recherche avant de coller une colonne.");
       const assessment = assessments[column];
       const parsed = parsePastedColumn(text, students.length - row, assessment.maxScore);
       if (!parsed.ok) return setPasteError(`Rien n'a été collé. ${parsed.message}`);
@@ -223,7 +242,7 @@ export function GradeGrid({ gradebook, onSave, onEdit, onTogglePublished, onDirt
         .filter((change) => change.score !== null || change.absent || change.exempt);
       if (changes.length > 0) void save(changes);
     },
-    [assessments, students, save],
+    [assessments, students, filtered, save],
   );
 
   const failedChanges = useMemo(() => {
@@ -261,7 +280,8 @@ export function GradeGrid({ gradebook, onSave, onEdit, onTogglePublished, onDirt
           <button onClick={() => void save(failedChanges)}>Réessayer</button>
         </p>
       )}
-      <div className="table-scroll">
+      {students.length === 0 && <p className="empty" role="status">Aucun étudiant ne correspond à ta recherche.</p>}
+      <div className="table-scroll" hidden={students.length === 0}>
         <table className="grid" ref={table}>
           <thead>
             <tr>
