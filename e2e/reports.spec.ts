@@ -24,7 +24,7 @@ async function openReports(browser: Browser) {
   await page.getByRole("combobox").selectOption({ label: "BTS CG1 (2026/2028)" });
   return { page, row: page.getByRole("row", { name: new RegExp(STUDENT) }) };
 }
-async function pdfOf(page: Page, button: string) {
+async function pdfOf(page: Page, button: string | RegExp) {
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: button }).click();
   const file = await download;
@@ -70,7 +70,7 @@ test("l'étudiant ne voit que son bulletin publié, puis plus rien une fois rouv
   const student = await signIn(browser, "E103");
   const reports = student.getByRole("region", { name: "Mes bulletins" });
   await expect(reports.getByRole("button")).toHaveCount(1);
-  expect((await pdfOf(student, "Semestre 1")).pages).toBe(1);
+  expect((await pdfOf(student, /^Semestre 1 .+/)).pages).toBe(1);
   await student.goto("/bulletins");
   await expect(student.getByRole("heading", { name: "Mes notes" })).toBeVisible();
 

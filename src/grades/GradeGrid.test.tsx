@@ -202,3 +202,35 @@ test("décocher une absence déjà enregistrée laisse la case vide", async () =
   ]);
   expect(cell(1)).toHaveValue("");
 });
+
+const searchable = (search: string, onSave = vi.fn().mockResolvedValue(undefined)) => {
+  const gradebook = book(12);
+  const grid = (text: string) => (
+    <GradeGrid gradebook={gradebook} search={text} onSave={onSave} onEdit={vi.fn()} onTogglePublished={vi.fn()} onDirtyChange={vi.fn()} />
+  );
+  const { rerender } = render(grid(search));
+  return { onSave, search: (text: string) => rerender(grid(text)) };
+};
+
+test("avec une recherche, la note va bien à l'étudiant affiché", async () => {
+  const { onSave } = searchable("eleve 12");
+  expect(screen.getAllByRole("row")).toHaveLength(2);
+  await userEvent.type(cell(12), "14{Enter}");
+  expect(onSave).toHaveBeenCalledExactlyOnceWith([{ assessmentId: "a0", studentId: "s11", score: 14, absent: false, exempt: false }]);
+});
+
+test("avec une recherche, coller une colonne est refusé", () => {
+  const { onSave } = searchable("eleve 1");
+  paste(cell(1), "12\n13");
+  expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("Efface la recherche");
+});
+
+test("une note refusée reste visible pendant une recherche", async () => {
+  const { search } = searchable("");
+  await userEvent.type(cell(3), "25");
+  await userEvent.tab();
+  search("eleve 12");
+  expect(screen.getAllByRole("row")).toHaveLength(3);
+  expect(cell(3)).toHaveValue("25");
+});

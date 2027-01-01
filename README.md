@@ -115,6 +115,11 @@ Chaque séance du planning peut avoir une feuille de présence.
 - Une séance qui a des réponses ne peut plus être déplacée, annulée ni supprimée depuis le planning. L'administrateur peut rouvrir ou supprimer sa feuille.
 - C'est une signature électronique simple : compte personnel, code affiché en salle, horodatage et historique des gestes. Aucune position ni photo n'est enregistrée.
 
+## Retrouver une note
+
+- **Étudiant** : dans « Mes notes », choisis un semestre ou « Tous », et cherche une matière ou un contrôle. Les moyennes affichées portent toujours sur toutes les notes.
+- **Formateur** : dans « Notes », après la classe, la matière et le semestre, cherche un étudiant par son nom ou son identifiant. Efface la recherche avant de coller une colonne d'Excel.
+
 ## Absences et dispenses
 
 - **Absence** : coche « Abs. » à côté de la case, ou tape « abs ». L'étudiant voit « Absent », et la moyenne n'en tient pas compte. S'il n'a aucune note dans la matière, son bulletin indique « Absent » à la place de la moyenne.
