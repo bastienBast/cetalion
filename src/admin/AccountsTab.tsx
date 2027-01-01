@@ -1,23 +1,20 @@
-import { KeyRound, Trash2 } from "lucide-react";
+import { KeyRound, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useCallback, useContext, useState } from "react";
 import { type Role, SessionContext } from "../auth/session";
 import { errorMessage, LOGIN_PATTERN } from "../lib/supabase";
 import { useLoad } from "../lib/useLoad";
 import * as api from "./accountsApi";
 import { CredentialsDialog } from "./CredentialsDialog";
+import { EditAccountDialog } from "./EditAccountDialog";
 import { RemoveAccountDialog } from "./RemoveAccountDialog";
+import { ROLE_CHOICES } from "./roles";
 import { listClasses } from "./setupApi";
 
 const ROLE_LABELS: Record<Role, string> = { admin: "Administrateur", trainer: "Formateur", student: "Étudiant" };
-const CHOICES: { value: string; label: string; roles: Role[] }[] = [
-  { value: "student", label: "Étudiant", roles: ["student"] },
-  { value: "trainer", label: "Formateur", roles: ["trainer"] },
-  { value: "admin", label: "Administrateur", roles: ["admin"] },
-  { value: "both", label: "Formateur et administrateur", roles: ["admin", "trainer"] },
-];
 
 export function AccountsTab() {
-  const ownId = useContext(SessionContext)?.profile?.id;
+  const session = useContext(SessionContext);
+  const ownId = session?.profile?.id;
   const { data, error, reload } = useLoad(
     useCallback(async () => {
       const [accounts, classes] = await Promise.all([api.listAccounts(), listClasses()]);
@@ -26,12 +23,13 @@ export function AccountsTab() {
   );
   const [login, setLogin] = useState("");
   const [fullName, setFullName] = useState("");
-  const [choice, setChoice] = useState(CHOICES[0]);
+  const [choice, setChoice] = useState(ROLE_CHOICES[0]);
   const [classId, setClassId] = useState("");
   const [search, setSearch] = useState("");
   const [resetting, setResetting] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<api.Credentials[]>([]);
   const [removing, setRemoving] = useState<api.Account | null>(null);
+  const [editing, setEditing] = useState<api.Account | null>(null);
   const [showClosed, setShowClosed] = useState(false);
   const [done, setDone] = useState("");
   const [message, setMessage] = useState("");
@@ -88,9 +86,9 @@ export function AccountsTab() {
           Rôle
           <select
             value={choice.value}
-            onChange={(event) => setChoice(CHOICES.find((item) => item.value === event.target.value)!)}
+            onChange={(event) => setChoice(ROLE_CHOICES.find((item) => item.value === event.target.value)!)}
           >
-            {CHOICES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            {ROLE_CHOICES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
         {isStudent && (
@@ -187,6 +185,14 @@ export function AccountsTab() {
                       <KeyRound size={16} aria-hidden /> Réinitialiser
                     </button>
                   )}
+                  <button
+                    className="ghost icon"
+                    disabled={busy}
+                    aria-label={`Modifier le compte de ${account.fullName}`}
+                    onClick={() => setEditing(account)}
+                  >
+                    <Pencil size={16} aria-hidden />
+                  </button>
                   {account.id !== ownId && (
                     <button
                       className="ghost icon"
@@ -203,6 +209,26 @@ export function AccountsTab() {
           </tbody>
         </table>
       </div>
+      {editing && (
+        <EditAccountDialog
+          account={editing}
+          classes={data.classes}
+          own={editing.id === ownId}
+          onClose={() => {
+            setEditing(null);
+            // Un enregistrement interrompu a pu modifier une partie du compte.
+            void reload();
+          }}
+          onSaved={(name, newLogin) => {
+            setEditing(null);
+            void run(async () => {
+              // Le nom affiché en haut de l'écran suit.
+              if (editing.id === ownId) await session?.refresh();
+              setDone(`Le compte de ${name} (${newLogin}) est modifié.`);
+            });
+          }}
+        />
+      )}
       {removing && (
         <RemoveAccountDialog
           account={removing}

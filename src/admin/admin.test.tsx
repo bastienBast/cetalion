@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import * as accounts from "./accountsApi";
 import { AccountsTab } from "./AccountsTab";
 import { ClassesTab } from "./ClassesTab";
+import * as mails from "./mailsApi";
 import * as imports from "./importApi";
 import { ImportTab } from "./ImportTab";
 import * as setup from "./setupApi";
@@ -11,6 +12,7 @@ import * as sheet from "./spreadsheet";
 
 vi.mock("./setupApi");
 vi.mock("./accountsApi");
+vi.mock("./mailsApi");
 vi.mock("./importApi");
 vi.mock("./spreadsheet");
 
@@ -174,6 +176,68 @@ test("efface un compte noté seulement après avoir recopié son identifiant", a
   await userEvent.click(button);
   expect(accounts.eraseAccount).toHaveBeenCalledWith("p2");
   expect(await screen.findByText("Le compte de Étudiant Fictif est supprimé.")).toBeInTheDocument();
+});
+
+async function openEdit(name: string) {
+  render(<AccountsTab />);
+  await userEvent.click(await screen.findByRole("button", { name: `Modifier le compte de ${name}` }));
+  const dialog = within(await screen.findByRole("dialog"));
+  await waitFor(() => expect(dialog.getByLabelText("Adresse mail")).toBeEnabled());
+  const fill = async (label: string, text: string) => {
+    await userEvent.clear(dialog.getByLabelText(label));
+    await userEvent.type(dialog.getByLabelText(label), text);
+  };
+  return { dialog, fill, save: () => userEvent.click(dialog.getByRole("button", { name: "Enregistrer" })) };
+}
+
+test("corrige le nom d'un compte sans toucher au reste", async () => {
+  vi.clearAllMocks();
+  vi.mocked(mails.loadEmail).mockResolvedValue("fictif@ecole.example");
+  const { fill, save } = await openEdit("Étudiant Fictif");
+  await fill("Nom complet", " Étudiant Corrigé ");
+  await save();
+  expect(accounts.updateProfile).toHaveBeenCalledWith("p2", { fullName: "Étudiant Corrigé", roles: ["student"] });
+  expect(await screen.findByText("Le compte de Étudiant Corrigé (E101) est modifié.")).toBeInTheDocument();
+  expect(accounts.changeLogin).not.toHaveBeenCalled();
+  expect(accounts.moveStudent).not.toHaveBeenCalled();
+  expect(mails.saveEmail).not.toHaveBeenCalled();
+});
+
+test("modifie l'identifiant et l'adresse d'un étudiant", async () => {
+  vi.clearAllMocks();
+  vi.mocked(mails.loadEmail).mockResolvedValue("");
+  vi.mocked(accounts.changeLogin).mockResolvedValue(null);
+  const { dialog, fill, save } = await openEdit("Étudiant Fictif");
+  await fill("Identifiant", "E199");
+  expect(dialog.getByText(/se connectera avec ce nouvel identifiant/)).toBeInTheDocument();
+  await fill("Adresse mail", "nouvelle@ecole.example");
+  await save();
+  expect(accounts.changeLogin).toHaveBeenCalledWith("p2", "E199");
+  expect(mails.saveEmail).toHaveBeenCalledWith("p2", "nouvelle@ecole.example");
+  expect(accounts.updateProfile).not.toHaveBeenCalled();
+});
+
+test("ne modifie rien quand le nouvel identifiant est déjà pris", async () => {
+  vi.clearAllMocks();
+  vi.mocked(mails.loadEmail).mockResolvedValue("");
+  vi.mocked(accounts.changeLogin).mockResolvedValue("Cet identifiant existe déjà.");
+  const { dialog, fill, save } = await openEdit("Étudiant Fictif");
+  await fill("Nom complet", "Autre Nom");
+  await fill("Identifiant", "E102");
+  await save();
+  expect(await dialog.findByRole("alert")).toHaveTextContent("existe déjà");
+  expect(accounts.updateProfile).not.toHaveBeenCalled();
+});
+
+test("change le rôle d'un formateur, sans proposer étudiant", async () => {
+  vi.clearAllMocks();
+  vi.mocked(mails.loadEmail).mockResolvedValue("");
+  const { dialog, save } = await openEdit("Camille Exemple");
+  expect(dialog.queryByLabelText("Classe")).not.toBeInTheDocument();
+  expect(dialog.queryByRole("option", { name: "Étudiant" })).not.toBeInTheDocument();
+  await userEvent.selectOptions(dialog.getByLabelText("Rôle"), "both");
+  await save();
+  expect(accounts.updateProfile).toHaveBeenCalledWith("p1", { fullName: "Camille Exemple", roles: ["admin", "trainer"] });
 });
 
 test("supprime une classe vide sans rien faire recopier", async () => {
