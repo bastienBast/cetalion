@@ -84,6 +84,25 @@ export async function resetPassword(account: Account): Promise<Credentials> {
   return { login: account.login, fullName: account.fullName, password: data.password };
 }
 
+/** Renvoie la raison du refus, ou null si l'identifiant est changé. Le mot de passe reste le même. */
+export async function changeLogin(accountId: string, login: string): Promise<string | null> {
+  const { data, error } = await supabase.functions.invoke("manage-accounts", {
+    body: { action: "change_login", userId: accountId, login },
+  });
+  if (error) throw error;
+  return data.error ?? null;
+}
+
+export async function updateProfile(accountId: string, { fullName, roles }: { fullName: string; roles: Role[] }): Promise<void> {
+  const row = {
+    full_name: fullName,
+    is_admin: roles.includes("admin"),
+    is_trainer: roles.includes("trainer"),
+    is_student: roles.includes("student"),
+  };
+  unwrap(await supabase.from("profiles").update(row).eq("id", accountId).select("id").single());
+}
+
 export async function loadUsage(accountId: string): Promise<AccountUsage> {
   return unwrap(await supabase.rpc("account_usage", { target: accountId }));
 }

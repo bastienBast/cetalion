@@ -94,6 +94,7 @@ Réservé à l'administrateur, dans le menu **OPCO**.
 
 ## Les comptes
 
+- **Modifier un compte** : dans « Administration > Comptes », le crayon permet de corriger le nom, l'identifiant, le rôle, la classe et l'adresse mail. Un nouvel identifiant garde le mot de passe. Les bulletins déjà publiés et les présences déjà signées gardent l'ancien nom. Un étudiant ne devient pas formateur : crée-lui un second compte.
 - **Supprimer un compte** : dans « Administration > Comptes », la corbeille annonce ce qui est rattaché au compte. S'il n'y a rien, il est effacé. Sinon tu choisis : **fermer** (la personne ne peut plus se connecter, ses notes et ses bulletins restent) ou **supprimer définitivement**, en recopiant l'identifiant (ses notes, ses bulletins et leur historique sont perdus).
 - **Rouvrir** : « Comptes fermés » permet de revenir en arrière. L'étudiant garde son mot de passe, il faut seulement lui redonner une classe et son adresse mail.
 - **Changer un étudiant de classe** : choisis sa nouvelle classe dans la colonne « Rattachement ». Ses notes et ses bulletins restent dans l'ancienne classe, où il porte la mention « A quitté la classe ».

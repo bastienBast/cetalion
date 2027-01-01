@@ -69,6 +69,27 @@ Deno.serve(async (request) => {
     return reply(200, { login: target.login, password });
   }
 
+  // La connexion passe par une adresse interne tirée de l'identifiant : les deux changent ensemble.
+  if (body?.action === "change_login" && typeof body.userId === "string" && typeof body.login === "string") {
+    if (!LOGIN_PATTERN.test(body.login)) return reply(400, { error: "Identifiant invalide." });
+    const { data: target } = await admin.from("profiles").select("login").eq("id", body.userId).maybeSingle();
+    if (!target) return reply(404, { error: "Compte introuvable." });
+    // Sans distinguer les majuscules. Le « _ » est un joker pour ilike, d'où la barre oblique.
+    const taken = await admin.from("profiles").select("id").ilike("login", body.login.replaceAll("_", "\\_")).neq("id", body.userId);
+    if (taken.error) return reply(500, { error: "L'identifiant n'a pas pu être modifié." });
+    if (taken.data.length > 0) {
+      return reply(200, { error: "Cet identifiant existe déjà, peut-être parmi les comptes fermés." });
+    }
+    const moved = await admin.auth.admin.updateUserById(body.userId, { email: loginToEmail(body.login), email_confirm: true });
+    if (moved.error) return reply(500, { error: "L'identifiant n'a pas pu être modifié." });
+    const renamed = await admin.from("profiles").update({ login: body.login }).eq("id", body.userId);
+    if (renamed.error) {
+      await admin.auth.admin.updateUserById(body.userId, { email: loginToEmail(target.login), email_confirm: true });
+      return reply(500, { error: "L'identifiant n'a pas pu être modifié." });
+    }
+    return reply(200, { login: body.login });
+  }
+
   if (body?.action === "remove" && typeof body.userId === "string") {
     // Interdire son propre compte garantit aussi qu'il reste toujours un administrateur.
     if (body.userId === caller.user.id) return reply(400, { error: "Tu ne peux pas supprimer ton propre compte." });

@@ -112,6 +112,34 @@ test("ferme un compte noté, garde ses notes, puis le rouvre", async ({ browser 
   await expect(back.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
 });
 
+test("modifie un compte, qui se connecte avec son nouvel identifiant", async ({ browser }) => {
+  const page = await openAccounts(browser, moved);
+  const edit = async (from: string, name: string, login: string) => {
+    await page.getByRole("button", { name: `Modifier le compte de ${from}` }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Nom complet").fill(name);
+    await dialog.getByLabel("Identifiant").fill(login);
+    await dialog.getByLabel("Adresse mail").fill(`${login.toLowerCase()}@ecole.example`);
+    await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  };
+  await edit(`Déplacé ${run}`, `Corrigé ${run}`, "E101");
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Cet identifiant existe déjà");
+  await page.getByRole("button", { name: "Annuler" }).click();
+
+  await edit(`Déplacé ${run}`, `Corrigé ${run}`, `${moved}-B`);
+  await expect(page.getByText(`Le compte de Corrigé ${run} (${moved}-B) est modifié.`)).toBeVisible();
+  const student = await signIn(browser, `${moved}-B`, password);
+  await expect(student.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
+  const refused = await signIn(browser, moved, password);
+  await expect(refused.getByRole("alert")).toBeVisible();
+
+  await page.getByRole("button", { name: `Modifier le compte de Corrigé ${run}` }).click();
+  await expect(page.getByLabel("Adresse mail")).toHaveValue(`${moved.toLowerCase()}-b@ecole.example`);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await edit(`Corrigé ${run}`, `Déplacé ${run}`, moved);
+  await expect(page.getByText(`Le compte de Déplacé ${run} (${moved}) est modifié.`)).toBeVisible();
+});
+
 test("renomme une classe sans perdre ses notes, puis remet son nom", async ({ browser }) => {
   const page = await signIn(browser, "admin", PASSWORD);
   const renamed = `Renommée ${run}`;
